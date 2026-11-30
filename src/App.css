@@ -1,44 +1,66 @@
-.logo {
-  position: absolute;
-  top: 70px; /* Keep this for vertical positioning */
-  left: 4%; /* Center it horizontally */
-  transform: translateX(-50%); /* Adjust position to be truly centered */
-  width: 120px; /* Adjust size as needed */
-  height: auto;
-  z-index: 1;
-  border: none;
-  padding: 10px; /* Add padding if needed */
+/* Header + content + footer as one column that fills the screen, so the
+   footer sits at the bottom without covering content (it used to be fixed
+   and hid the last 56-64px of every page on phones). */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .main-container {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  padding-bottom: 64px;
-  margin-top: 30px;
+  flex: 1 0 auto;
+  margin-top: 24px;
+  padding-bottom: 32px;
+}
+
+/* Screens that wrap themselves in another <Container> would get double
+   gutters inside the shell; the shell already provides them. */
+.main-container .MuiContainer-root {
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .content-box {
   flex: 1;
+  min-width: 0;
+}
+
+.app-footer {
+  flex-shrink: 0;
 }
 
 .tab {
-  transition: transform 0.3s, opacity 0.3s; /* Smooth transition for transform and opacity */
+  transition: transform 0.3s, opacity 0.3s;
   opacity: 0.85;
 }
 
-.tab.hovered {
-  transform: scale(1.1); /* Scale up the hovered tab */
-  opacity: 1; /* Full opacity on hover */
+.tab.Mui-selected {
+  opacity: 1;
 }
 
-.tab:not(.hovered) {
-  opacity: 0.85;
+/* Hover zoom only where there is a real pointer; on touch it sticks. */
+@media (hover: hover) and (pointer: fine) {
+  .tab.hovered {
+    transform: scale(1.1);
+    opacity: 1;
+  }
 }
-
-
 
 .icon {
   margin-right: 5px;
+  vertical-align: -2px;
 }
 
+@media (max-width: 600px) {
+  .main-container {
+    margin-top: 12px;
+    padding-bottom: 20px;
+  }
+
+  .tab .icon {
+    margin-right: 4px;
+  }
+}

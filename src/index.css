@@ -34,24 +34,30 @@ a {
   padding: 16px;
 }
 
-/* Responsive styles */
-@media (max-width: 768px) {
-  body {
-    font-size: 14px;
-  }
-
-  .container {
-    padding: 12px;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
-@media (max-width: 500px) {
-  body {
-    font-size: 12px;
-  }
+body {
+  overflow-x: hidden;
+}
 
+img,
+video,
+iframe,
+canvas {
+  max-width: 100%;
+}
+
+/* Long words, URLs and emails wrap instead of pushing the page sideways. */
+p, li, td, th, .MuiTypography-root {
+  overflow-wrap: break-word;
+}
+
+@media (max-width: 600px) {
   .container {
-    padding: 8px;
+    padding: 12px;
   }
 }
 
@@ -153,40 +159,23 @@ a {
 
 @media (max-width: 800px) {
   .inventory-root {
-    padding: 16px 4px;
-    max-width: 98vw;
+    padding: 20px 16px;
   }
 }
 
 @media (max-width: 500px) {
   .inventory-root {
-    padding: 8px 2px;
-    max-width: 100vw;
-  }
-  .MuiTableCell-root {
-    padding: 4px !important;
-    font-size: 0.85rem;
-  }
-  .MuiTableHead-root .MuiTableCell-root {
-    font-size: 0.9rem;
-  }
-  .MuiTablePagination-root {
-    font-size: 0.85rem;
+    padding: 16px 12px;
   }
 }
 
 .chart-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
   background: #fff;
   border-radius: 10px;
   box-shadow: 0 2px 8px rgba(0,0,0,0.06);
   margin: 24px auto;
-  padding: 24px;
   width: 100%;
-  max-width: 520px;
+  max-width: 560px;
 }
 
 .chart-title {
@@ -195,39 +184,36 @@ a {
   color: #333;
 }
 
-.chart {
-  width: 100% !important;
-  max-width: 420px;
-  min-width: 180px;
-  height: 260px !important;
+/* Fixed-height box a chart fills (maintainAspectRatio: false). */
+.chart-box {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  height: 320px;
 }
 
-/* Tablet */
-@media (max-width: 800px) {
-  .chart-container {
-    padding: 12px;
-    max-width: 98vw;
-  }
-  .chart {
-    max-width: 98vw;
-    height: 180px !important;
-  }
+/* Two charts side by side on wide screens, stacked on phones. */
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 20px;
+  margin-top: 8px;
 }
 
-/* Mobile */
-@media (max-width: 500px) {
+.chart-pair > * {
+  min-width: 0;
+}
+
+@media (max-width: 600px) {
   .chart-container {
-    padding: 6px;
-    margin: 8px auto;
-    max-width: 100vw;
+    margin: 12px auto;
   }
   .chart-title {
-    font-size: 1rem;
+    font-size: 1.05rem;
     margin-bottom: 8px;
   }
-  .chart {
-    min-width: 120px;
-    height: 120px !important;
+  .chart-box {
+    height: 300px;
   }
 }
 
@@ -278,8 +264,7 @@ a {
 /* Tablet */
 @media (max-width: 800px) {
   .crop-details-container {
-    padding: 16px 4px;
-    max-width: 98vw;
+    padding: 16px 12px;
   }
   .crop-details-header {
     font-size: 1.3rem;
@@ -293,9 +278,8 @@ a {
 /* Mobile */
 @media (max-width: 500px) {
   .crop-details-container {
-    padding: 8px 2px;
+    padding: 12px 8px;
     margin: 8px auto;
-    max-width: 100vw;
   }
   .crop-details-header {
     font-size: 1.1rem;
@@ -310,7 +294,7 @@ a {
     gap: 8px;
   }
   .crop-details-card-content {
-    padding: 6px;
+    padding: 12px;
   }
   .crop-details-card {
     border-radius: 6px;
@@ -374,5 +358,26 @@ a {
   .login-title {
     font-size: 1.1rem;
     margin-bottom: 12px;
+  }
+}
+/* The reset above strips list indentation, which pushed bullets off the
+   left edge of cards and dialogs. Components that style their own lists
+   (sx/className) still override this. */
+ul,
+ol {
+  padding-left: 1.4rem;
+}
+
+/* Risk-classification detail pages shown inside dialogs. */
+.risk-page {
+  padding: 20px;
+}
+
+@media (max-width: 600px) {
+  .risk-page {
+    padding: 4px 0;
+  }
+  .risk-page .MuiTypography-h4 {
+    font-size: 1.4rem;
   }
 }
