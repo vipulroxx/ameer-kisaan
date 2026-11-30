@@ -34,3 +34,4 @@ src/Backend/models/*.tflite
 
 # Firebase CLI
 firebase-debug.log
+.firebase/

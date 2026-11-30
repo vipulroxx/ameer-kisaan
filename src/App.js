@@ -22,12 +22,13 @@ import KisaanAssistant from './Components/collaboration/KisaanAssistant';
 import HomePage from './Components/landing/HomePage';
 import AdminPanel from './Components/admin/AdminPanel';
 import { authApi, onSessionChange } from './Components/services/api';
+import { getPreferences } from './Components/services/preferences';
 import './App.css';
 
 const Footer = () => (
-  <AppBar position="fixed" color="primary" className='app-bar' sx={{ top: 'auto', bottom: 0 }}>
-    <Toolbar>
-      <Typography variant="body1" color="inherit" style={{ flexGrow: 1, textAlign: 'center' }}>
+  <AppBar component="footer" position="static" color="primary" className="app-footer">
+    <Toolbar variant="dense" sx={{ minHeight: { xs: 48, sm: 56 }, justifyContent: 'center' }}>
+      <Typography variant="body2" color="inherit" sx={{ textAlign: 'center', fontSize: { xs: '0.8rem', sm: '0.9rem' } }}>
         Ameer Kisaan © {new Date().getFullYear()}. All Rights Reserved.
       </Typography>
     </Toolbar>
@@ -59,30 +60,45 @@ const tabsFor = (user) => (user && user.role === 'admin' ? [...TABS, ADMIN_TAB] 
 
 const PAGES = ['profile', 'settings'];
 
+// The start screen chosen in Settings, if it is still one this user can open.
+const startPath = (user) => {
+  const { startTab } = getPreferences();
+  return `/app/${tabsFor(user).some((t) => t.key === startTab) ? startTab : 'weather'}`;
+};
+
+function useSignOut() {
+  const navigate = useNavigate();
+  return async () => {
+    await authApi.logout().catch(() => {});
+    navigate('/');
+  };
+}
+
 // Navigation bar + footer around the login, registration and dashboard pages.
 function Shell({ user, children }) {
   const navigate = useNavigate();
-  const handleMenuSelect = async (menu) => {
+  const signOut = useSignOut();
+  // Menu keys: Profile, Settings, Logout, or any tab key (e.g. 'assistant').
+  const handleMenuSelect = (menu) => {
     if (menu === 'Profile') navigate('/app/profile');
     else if (menu === 'Settings') navigate('/app/settings');
-    else if (menu === 'Logout') {
-      await authApi.logout().catch(() => {});
-      navigate('/');
-    }
+    else if (menu === 'Logout') signOut();
+    else navigate(`/app/${menu}`);
   };
   return (
-    <>
+    <Box className="app-shell">
       <NavigationBar
         appName="Ameer Kisaan"
         onMenuSelect={handleMenuSelect}
         onHomeClick={() => navigate('/')}
         isAuthenticated={!!user}
+        user={user}
       />
       <Container className="main-container">
         <Box position="relative" className="content-box">{children}</Box>
       </Container>
       <Footer />
-    </>
+    </Box>
   );
 }
 
@@ -129,21 +145,24 @@ function AuthPage({ mode }) {
 function Dashboard({ user }) {
   const { view } = useParams();
   const navigate = useNavigate();
+  const signOut = useSignOut();
   const [hoveredTab, setHoveredTab] = useState(null);
 
   const tabs = tabsFor(user);
   const tabIndex = tabs.findIndex((t) => t.key === view);
-  if (tabIndex === -1 && !PAGES.includes(view)) return <Navigate to="/app/weather" replace />;
+  if (tabIndex === -1 && !PAGES.includes(view)) return <Navigate to={startPath(user)} replace />;
   const activeTab = tabs[tabIndex];
 
   return (
     <Box>
-      <Box display="flex" justifyContent="center" mb={3}>
+      <Box display="flex" justifyContent="center" mb={{ xs: 2, sm: 3 }} sx={{ mx: { xs: -1.5, sm: 0 } }}>
         <Tabs
           value={tabIndex === -1 ? false : tabIndex}
           onChange={(e, i) => navigate(`/app/${tabs[i].key}`)}
           variant="scrollable"
           scrollButtons="auto"
+          allowScrollButtonsMobile
+          sx={{ maxWidth: '100%' }}
         >
           {tabs.map((t, i) => (
             <Tab
@@ -159,7 +178,7 @@ function Dashboard({ user }) {
       <Box>
         {activeTab && activeTab.render()}
         {view === 'profile' && <Profile userDetails={user} />}
-        {view === 'settings' && <Settings />}
+        {view === 'settings' && <Settings user={user} tabs={tabs} onLogout={signOut} />}
       </Box>
     </Box>
   );
@@ -169,7 +188,7 @@ function Dashboard({ user }) {
 // originally asked for (or the dashboard).
 function GuestOnly({ user, children }) {
   const location = useLocation();
-  if (user) return <Navigate to={location.state?.from || '/app'} replace />;
+  if (user) return <Navigate to={location.state?.from || startPath(user)} replace />;
   return children;
 }
 
@@ -200,7 +219,7 @@ function App() {
           <Route path="/" element={<HomePage isAuthenticated={!!user} />} />
           <Route path="/login" element={<GuestOnly user={user}><Shell user={user}><AuthPage mode="login" /></Shell></GuestOnly>} />
           <Route path="/register" element={<GuestOnly user={user}><Shell user={user}><AuthPage mode="register" /></Shell></GuestOnly>} />
-          <Route path="/app" element={<Navigate to="/app/weather" replace />} />
+          <Route path="/app" element={<Navigate to={startPath(user)} replace />} />
           <Route path="/app/:view" element={<RequireAuth user={user}><Shell user={user}><Dashboard user={user} /></Shell></RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

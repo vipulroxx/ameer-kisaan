@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>अमीर किसान - पर्चा (A4)</title>
+<style>
+  /* Print on A4 from any browser: Ctrl/Cmd+P, "Save as PDF" or print.
+     Black-and-white printing works too: every colour has a dark enough contrast. */
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Noto Sans Devanagari", "Mangal", "Nirmala UI", system-ui, sans-serif; color: #1d2a1f; background: #fbf7ec; }
+  .page { max-width: 186mm; margin: 0 auto; padding: 8mm 0; }
+  header { background: #1f4d2b; color: #fff; border-radius: 14px; padding: 18px 22px; display: flex; gap: 16px; align-items: center; }
+  header img { width: 70px; height: 70px; background: #fff; border-radius: 50%; padding: 4px; }
+  h1 { margin: 0; font-size: 34px; color: #e3a51f; line-height: 1.1; }
+  .tag { margin: 4px 0 0; font-size: 18px; }
+  .lead { font-size: 19px; margin: 18px 4px 10px; font-weight: 600; }
+  ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  li { background: #fff; border: 1px solid #e7e0cc; border-radius: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.45; }
+  li b { display: block; color: #1f4d2b; font-size: 17px; margin-bottom: 2px; }
+  .join { margin-top: 16px; display: grid; grid-template-columns: 1fr 190px; gap: 16px; align-items: center; background: #fff; border: 2px solid #1f4d2b; border-radius: 14px; padding: 16px 18px; }
+  .join h2 { margin: 0 0 8px; color: #1f4d2b; font-size: 22px; }
+  .join ol { margin: 0; padding-left: 22px; font-size: 17px; line-height: 1.7; }
+  .join ol li { background: none; border: 0; border-radius: 0; padding: 0; font-size: 17px; }
+  .url { margin-top: 8px; font-size: 16px; font-weight: 700; word-break: break-all; }
+  .qr img { width: 100%; display: block; }
+  .qr p { margin: 4px 0 0; text-align: center; font-size: 13px; }
+  .free { margin-top: 14px; text-align: center; font-size: 20px; font-weight: 700; color: #1f4d2b; }
+  footer { margin-top: 10px; text-align: center; font-size: 13px; color: #4f5d52; }
+  .contact { border-bottom: 1px dashed #4f5d52; display: inline-block; min-width: 220px; }
+  @media print { body { background: #fff; } .page { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <img src="../public/logo192.png" alt="">
+    <div>
+      <h1>अमीर किसान</h1>
+      <p class="tag">स्मार्ट खेती, अमीर किसान · झारखंड के किसानों के लिए</p>
+    </div>
+  </header>
+
+  <p class="lead">खेती की हर ज़रूरी जानकारी, आपके फ़ोन पर, हिंदी में और बिल्कुल मुफ़्त।</p>
+
+  <ul>
+    <li><b>☁️ मौसम की जानकारी</b>आपके इलाके का मौसम और बारिश की संभावना। जानें कब बोना, छिड़काव करना और काटना है।</li>
+    <li><b>🌱 फसल सुझाव</b>अपनी मिट्टी और ज़मीन के हिसाब से सही फसल चुनें।</li>
+    <li><b>🤖 किसान AI</b>खेती का कोई भी सवाल हिंदी में पूछें, भरोसेमंद फसल गाइड से जवाब पाएं।</li>
+    <li><b>📷 फ़ोटो से फसल पहचान</b>फ़ोटो खींचें, ऐप बताएगा कौन-सी फसल है।</li>
+    <li><b>🏛️ सरकारी योजनाएं</b>जिन योजनाओं और सब्सिडी के आप हक़दार हैं, उन्हें एक जगह देखें।</li>
+    <li><b>👥 किसान समुदाय</b>फ़ोरम में दूसरे किसानों से सीखें, फसल की समस्या फ़ोटो के साथ बताएं।</li>
+  </ul>
+
+  <section class="join">
+    <div>
+      <h2>कैसे जुड़ें? सिर्फ़ 2 मिनट</h2>
+      <ol>
+        <li>फ़ोन के कैमरे से दाईं ओर का QR कोड स्कैन करें</li>
+        <li>"मुफ़्त में शुरू करें" दबाकर खाता बनाएं</li>
+        <li>"होम स्क्रीन पर जोड़ें" दबाएं, ऐप आपके फ़ोन में आ जाएगा</li>
+      </ol>
+      <div class="url">ameer-kisaan.onrender.com</div>
+    </div>
+    <div class="qr">
+      <img src="qr-ameer-kisaan.svg" alt="QR कोड: ameer-kisaan.onrender.com">
+      <p>स्कैन करें</p>
+    </div>
+  </section>
+
+  <p class="free">कोई शुल्क नहीं। कोई ऐप स्टोर नहीं। बस खोलें और इस्तेमाल करें।</p>
+  <footer>मदद के लिए संपर्क करें: <span class="contact">&nbsp;</span></footer>
+</div>
+</body>
+</html>
