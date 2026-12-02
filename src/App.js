@@ -16,46 +16,52 @@ import Profile from './Components/auth/Profile';
 import Settings from './Components/auth/Settings';
 import Registration from './Components/auth/Registration';
 import Login from './Components/auth/Login';
-import RiskClassification from './Components/risk_management/RiskClassification';
-import IssueReports from './Components/risk_management/IssueReports';
+import IssuesScreen from './Components/risk_management/IssuesScreen';
 import KisaanAssistant from './Components/collaboration/KisaanAssistant';
 import HomePage from './Components/landing/HomePage';
 import AdminPanel from './Components/admin/AdminPanel';
 import { authApi, onSessionChange } from './Components/services/api';
 import { getPreferences } from './Components/services/preferences';
+import { LanguageProvider, useCopy } from './Components/i18n';
 import './App.css';
 
-const Footer = () => (
-  <AppBar component="footer" position="static" color="primary" className="app-footer">
-    <Toolbar variant="dense" sx={{ minHeight: { xs: 48, sm: 56 }, justifyContent: 'center' }}>
-      <Typography variant="body2" color="inherit" sx={{ textAlign: 'center', fontSize: { xs: '0.8rem', sm: '0.9rem' } }}>
-        Ameer Kisaan © {new Date().getFullYear()}. All Rights Reserved.
-      </Typography>
-    </Toolbar>
-  </AppBar>
-);
+const COPY = {
+  en: { footer: 'Ameer Kisaan © {y}. Free for Jharkhand farmers. Kisan Call Centre: 1800-180-1551', created: 'Account created. Please log in.', loginFailed: 'Login failed.', registerFailed: 'Registration failed.' },
+  hi: { footer: 'अमीर किसान © {y}। झारखंड के किसानों के लिए निःशुल्क। किसान कॉल सेंटर: 1800-180-1551', created: 'खाता बन गया। कृपया लॉग इन करें।', loginFailed: 'लॉग इन नहीं हो सका।', registerFailed: 'पंजीकरण नहीं हो सका।' },
+};
+
+const Footer = () => {
+  const { t } = useCopy(COPY);
+  return (
+    <AppBar component="footer" position="static" color="primary" className="app-footer">
+      <Toolbar variant="dense" sx={{ minHeight: { xs: 48, sm: 56 }, justifyContent: 'center' }}>
+        <Typography variant="body2" color="inherit" sx={{ textAlign: 'center', fontSize: { xs: '0.8rem', sm: '0.9rem' } }}>
+          {t('footer', { y: new Date().getFullYear() })}
+        </Typography>
+      </Toolbar>
+    </AppBar>
+  );
+};
 
 // One list drives both the tab bar and what is rendered, so labels and
-// screens can never drift out of step again.
+// screens can never drift out of step again. Labels come from COMMON.tabs (i18n).
+// `go` lets one screen hand off to another, e.g. "Ask Kisaan AI" from a scheme card.
 const TABS = [
-  { key: 'weather', label: 'Weather', icon: <FaCloudSun className="icon" />, render: () => <WeatherCard /> },
-  { key: 'crops', label: 'Crops', icon: <FaLeaf className="icon" />, render: () => <CropSelection /> },
+  { key: 'weather', icon: <FaCloudSun className="icon" />, render: () => <WeatherCard /> },
+  { key: 'crops', icon: <FaLeaf className="icon" />, render: ({ state }) => <CropSelection trackCrop={state?.track} /> },
   {
-    key: 'recommendations', label: 'Recommendations', icon: <FaSeedling className="icon" />,
-    render: () => <CropRecommendation soilType="Loam" landSize="2 acres" />,
+    key: 'recommendations', icon: <FaSeedling className="icon" />,
+    render: ({ go }) => <CropRecommendation onTrack={(crop) => go('crops', { track: crop })} />,
   },
-  {
-    key: 'issues', label: 'Issues', icon: <FaBug className="icon" />,
-    render: () => (<><IssueReports /><Box mt={4}><RiskClassification /></Box></>),
-  },
-  { key: 'assistant', label: 'Kisaan AI', icon: <FaRobot className="icon" />, render: () => <KisaanAssistant /> },
-  { key: 'schemes', label: 'Schemes', icon: <FaLandmark className="icon" />, render: () => <GovernmentSchemes /> },
-  { key: 'inventory', label: 'Inventory', icon: <FaWarehouse className="icon" />, render: () => <InventoryManagement /> },
-  { key: 'forum', label: 'Community Forum', icon: <FaComments className="icon" />, render: () => <Forum /> },
+  { key: 'issues', icon: <FaBug className="icon" />, render: ({ go }) => <IssuesScreen onAsk={(ask) => go('assistant', { ask })} /> },
+  { key: 'assistant', icon: <FaRobot className="icon" />, render: ({ state }) => <KisaanAssistant initialQuestion={state?.ask} /> },
+  { key: 'schemes', icon: <FaLandmark className="icon" />, render: ({ go }) => <GovernmentSchemes onAsk={(ask) => go('assistant', { ask })} /> },
+  { key: 'inventory', icon: <FaWarehouse className="icon" />, render: () => <InventoryManagement /> },
+  { key: 'forum', icon: <FaComments className="icon" />, render: () => <Forum /> },
 ];
 
 // Only shown to admins; the API also refuses every admin call from anyone else.
-const ADMIN_TAB = { key: 'admin', label: 'Admin', icon: <FaUserShield className="icon" />, render: () => <AdminPanel /> };
+const ADMIN_TAB = { key: 'admin', icon: <FaUserShield className="icon" />, render: () => <AdminPanel /> };
 const tabsFor = (user) => (user && user.role === 'admin' ? [...TABS, ADMIN_TAB] : TABS);
 
 const PAGES = ['profile', 'settings'];
@@ -104,6 +110,7 @@ function Shell({ user, children }) {
 
 function AuthPage({ mode }) {
   const navigate = useNavigate();
+  const { t } = useCopy(COPY);
   const location = useLocation();
   const [error, setError] = useState('');
   const notice = location.state?.notice || '';
@@ -116,7 +123,7 @@ function AuthPage({ mode }) {
       // the user on to where they were going.
       await authApi.login(email, password);
     } catch (e) {
-      setError(e.message || 'Login failed.');
+      setError(e.message || t('loginFailed'));
     }
   };
 
@@ -124,9 +131,9 @@ function AuthPage({ mode }) {
     setError('');
     try {
       await authApi.register(userData);
-      navigate('/login', { state: { notice: 'Account created. Please log in.' } });
+      navigate('/login', { state: { notice: t('created') } });
     } catch (e) {
-      setError(e.message || 'Registration failed.');
+      setError(e.message || t('registerFailed'));
     }
   };
 
@@ -145,10 +152,13 @@ function AuthPage({ mode }) {
 function Dashboard({ user }) {
   const { view } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { t } = useCopy();
   const signOut = useSignOut();
   const [hoveredTab, setHoveredTab] = useState(null);
 
-  const tabs = tabsFor(user);
+  const tabs = tabsFor(user).map((x) => ({ ...x, label: t(`tabs.${x.key}`) }));
+  const go = (key, state) => navigate(`/app/${key}`, { state: { ...state, at: Date.now() } });
   const tabIndex = tabs.findIndex((t) => t.key === view);
   if (tabIndex === -1 && !PAGES.includes(view)) return <Navigate to={startPath(user)} replace />;
   const activeTab = tabs[tabIndex];
@@ -176,7 +186,7 @@ function Dashboard({ user }) {
         </Tabs>
       </Box>
       <Box>
-        {activeTab && activeTab.render()}
+        {activeTab && activeTab.render({ go, state: location.state })}
         {view === 'profile' && <Profile userDetails={user} />}
         {view === 'settings' && <Settings user={user} tabs={tabs} onLogout={signOut} />}
       </Box>
@@ -210,6 +220,7 @@ function App() {
   }, []);
 
   return (
+    <LanguageProvider>
     <ThemeProvider theme={theme}>
       <CssBaseline />
       {restoring ? (
@@ -225,6 +236,7 @@ function App() {
         </Routes>
       )}
     </ThemeProvider>
+    </LanguageProvider>
   );
 }
 

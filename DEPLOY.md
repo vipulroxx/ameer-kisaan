@@ -32,6 +32,11 @@ The application enforces the AI limits itself: `AI_DAILY_CHAT_REQUESTS` (900), `
 quotas. Past a cap, Kisaan AI tells farmers it is back tomorrow after 5:30 AM India time, and no request is
 sent. So even a card added by mistake could not raise AI usage beyond the free allowance.
 
+Kisaan AI's web tools are free and need no key: Wikipedia search and the Open-Meteo district forecast. A
+broader web search through Tavily is optional. To turn it on, set `WEB_SEARCH_API_KEY` to a free Tavily key
+(1,000 searches a month, no card). `AI_DAILY_WEB_REQUESTS` (30) keeps usage below that. Leave the key unset to
+stay on Wikipedia only, and set `AI_WEB_TOOLS=false` to switch every web tool off.
+
 Bandwidth is the limit to watch: Render's free 5 GB covers a few thousand visits. The two landing-page
 videos (~12 MB each) are the heaviest download. Moving them to YouTube would remove most of that load.
 

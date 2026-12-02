@@ -45,6 +45,7 @@ locals {
       hash = "owner_id", range = "report_id", attrs = { owner_id = "S", report_id = "S", status = "S", created_at = "S" }, ttl = null
       gsis = [{ name = "status-index", hash = "status", range = "created_at" }]
     }
+    crops = { hash = "owner_id", range = "cycle_id", attrs = { owner_id = "S", cycle_id = "S" }, gsis = [], ttl = null }
     audit = { hash = "day", range = "event_id", attrs = { day = "S", event_id = "S" }, gsis = [], ttl = null }
     chat  = { hash = "user_id", range = "message_id", attrs = { user_id = "S", message_id = "S" }, gsis = [], ttl = "expires_at" }
   }
