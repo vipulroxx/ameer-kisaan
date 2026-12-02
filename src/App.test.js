@@ -10,9 +10,10 @@ const stub = (name) => () => <div>{`screen:${name}`}</div>;
 jest.mock('./Components/dashboard/WeatherCard', () => stub('weather'));
 jest.mock('./Components/dashboard/CropSelection', () => stub('crops'));
 jest.mock('./Components/dashboard/CropRecommendation', () => stub('recommendations'));
-jest.mock('./Components/risk_management/IssueReports', () => stub('issues'));
-jest.mock('./Components/risk_management/RiskClassification', () => () => null);
-jest.mock('./Components/collaboration/KisaanAssistant', () => stub('assistant'));
+jest.mock('./Components/risk_management/IssuesScreen', () => ({ onAsk }) => (
+  <button type="button" onClick={() => onAsk('What to do about locusts?')}>screen:issues</button>
+));
+jest.mock('./Components/collaboration/KisaanAssistant', () => ({ initialQuestion }) => <div>{`screen:assistant ${initialQuestion || ''}`}</div>);
 jest.mock('./Components/ecommerce/GovernmentSchemes', () => stub('schemes'));
 jest.mock('./Components/ecommerce/InventoryManagement', () => stub('inventory'));
 jest.mock('./Components/ecommerce/Forum', () => stub('forum'));
@@ -38,7 +39,7 @@ function start(path, user) {
   return render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
 }
 
-beforeEach(() => { jest.clearAllMocks(); window.localStorage.clear(); });
+beforeEach(() => { jest.clearAllMocks(); window.localStorage.clear(); window.localStorage.setItem('ak-lang', 'en'); });
 
 it('sends signed-out visitors to the login page', async () => {
   start('/app/profile', null);
@@ -92,4 +93,18 @@ it('account menu navigates and signs out', async () => {
   fireEvent.click(screen.getByRole('menuitem', { name: /Sign out/ }));
   await waitFor(() => expect(authApi.logout).toHaveBeenCalled());
   expect(await screen.findByText('screen:home')).toBeInTheDocument();
+});
+
+it('shows Hindi tab labels when the app is in Hindi', async () => {
+  window.localStorage.setItem('ak-lang', 'hi');
+  start('/app/weather', USER);
+  await screen.findByText('screen:weather');
+  expect(screen.getByRole('tab', { name: /मौसम/ })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: /किसान AI/ })).toBeInTheDocument();
+});
+
+it('"Ask Kisaan AI" on the Issues screen opens the assistant with the question', async () => {
+  start('/app/issues', USER);
+  fireEvent.click(await screen.findByText('screen:issues'));
+  expect(await screen.findByText('screen:assistant What to do about locusts?')).toBeInTheDocument();
 });
