@@ -1,15 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 'react-router-dom';
-import { Container, Box, Typography, AppBar, Toolbar, Tabs, Tab, CircularProgress } from '@mui/material';
+import { Container, Box, Typography, AppBar, Toolbar, CircularProgress } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { MotionConfig } from 'framer-motion';
 import theme from './theme';
-import { FaCloudSun, FaLeaf, FaSeedling, FaBug, FaLandmark, FaWarehouse, FaComments, FaRobot, FaUserShield } from 'react-icons/fa';
 import CropRecommendation from './Components/dashboard/CropRecommendation';
 import CropSelection from './Components/dashboard/CropSelection';
 import NavigationBar from './Components/dashboard/NavigationBar';
 import WeatherCard from './Components/dashboard/WeatherCard';
+import TodayScreen from './Components/dashboard/TodayScreen';
+import { BottomBar, SideMenu, SubTabs, groupOf, groupsFor, BOTTOM_BAR_HEIGHT } from './Components/dashboard/AppNavigation';
 import GovernmentSchemes from './Components/ecommerce/GovernmentSchemes';
 import Forum from './Components/ecommerce/Forum';
 import InventoryManagement from './Components/ecommerce/InventoryManagement';
@@ -44,33 +45,32 @@ const Footer = () => {
   );
 };
 
-// One list drives both the tab bar and what is rendered, so labels and
-// screens can never drift out of step again. Labels come from COMMON.tabs (i18n).
-// `go` lets one screen hand off to another, e.g. "Ask Kisaan AI" from a scheme card.
-const TABS = [
-  { key: 'weather', icon: <FaCloudSun className="icon" />, render: () => <WeatherCard /> },
-  { key: 'crops', icon: <FaLeaf className="icon" />, render: ({ state }) => <CropSelection trackCrop={state?.track} /> },
-  {
-    key: 'recommendations', icon: <FaSeedling className="icon" />,
-    render: ({ go }) => <CropRecommendation onTrack={(crop) => go('crops', { track: crop })} />,
-  },
-  { key: 'issues', icon: <FaBug className="icon" />, render: ({ go }) => <IssuesScreen onAsk={(ask) => go('assistant', { ask })} /> },
-  { key: 'assistant', icon: <FaRobot className="icon" />, render: ({ state }) => <KisaanAssistant initialQuestion={state?.ask} /> },
-  { key: 'schemes', icon: <FaLandmark className="icon" />, render: ({ go }) => <GovernmentSchemes onAsk={(ask) => go('assistant', { ask })} /> },
-  { key: 'inventory', icon: <FaWarehouse className="icon" />, render: () => <InventoryManagement /> },
-  { key: 'forum', icon: <FaComments className="icon" />, render: () => <Forum /> },
-];
+// Every screen, by URL key (/app/<key>). How they are grouped into the bottom bar / side
+// menu lives in AppNavigation.js. `go` lets one screen hand off to another, e.g.
+// "Ask Kisaan AI" from a scheme card.
+const SCREENS = {
+  today: ({ go, user }) => <TodayScreen user={user} onGo={go} />,
+  weather: () => <WeatherCard />,
+  crops: ({ state }) => <CropSelection trackCrop={state?.track} />,
+  recommendations: ({ go }) => <CropRecommendation onTrack={(crop) => go('crops', { track: crop })} />,
+  issues: ({ go }) => <IssuesScreen onAsk={(ask) => go('assistant', { ask })} />,
+  assistant: ({ state }) => <KisaanAssistant initialQuestion={state?.ask} />,
+  schemes: ({ go }) => <GovernmentSchemes onAsk={(ask) => go('assistant', { ask })} />,
+  inventory: () => <InventoryManagement />,
+  forum: () => <Forum />,
+  // Only reachable by admins; the API also refuses every admin call from anyone else.
+  admin: () => <AdminPanel />,
+};
 
-// Only shown to admins; the API also refuses every admin call from anyone else.
-const ADMIN_TAB = { key: 'admin', icon: <FaUserShield className="icon" />, render: () => <AdminPanel /> };
-const tabsFor = (user) => (user && user.role === 'admin' ? [...TABS, ADMIN_TAB] : TABS);
+// Screens this user may open, in menu order (used for routing and the Settings start-screen list).
+const tabsFor = (user) => groupsFor(user).flatMap((g) => g.views);
 
 const PAGES = ['profile', 'settings'];
 
 // The start screen chosen in Settings, if it is still one this user can open.
 const startPath = (user) => {
   const { startTab } = getPreferences();
-  return `/app/${tabsFor(user).some((t) => t.key === startTab) ? startTab : 'weather'}`;
+  return `/app/${tabsFor(user).includes(startTab) ? startTab : 'today'}`;
 };
 
 function useSignOut() {
@@ -82,7 +82,7 @@ function useSignOut() {
 }
 
 // Navigation bar + footer around the login, registration and dashboard pages.
-function Shell({ user, children }) {
+function Shell({ user, children, appNav = false }) {
   const navigate = useNavigate();
   const signOut = useSignOut();
   // Menu keys: Profile, Settings, Logout, or any tab key (e.g. 'assistant').
@@ -101,10 +101,12 @@ function Shell({ user, children }) {
         isAuthenticated={!!user}
         user={user}
       />
-      <Container className="main-container">
+      <Container className="main-container" maxWidth="lg"
+        sx={{ pb: appNav ? { xs: `${BOTTOM_BAR_HEIGHT + 24}px`, md: 4 } : { xs: 2.5, sm: 4 } }}>
         <Box position="relative" className="content-box">{children}</Box>
       </Container>
-      <Footer />
+      {/* On phones the bottom bar replaces the footer; Today shows the helpline instead. */}
+      <Box sx={appNav ? { display: { xs: 'none', md: 'block' } } : undefined}><Footer /></Box>
     </Box>
   );
 }
@@ -156,41 +158,25 @@ function Dashboard({ user }) {
   const location = useLocation();
   const { t } = useCopy();
   const signOut = useSignOut();
-  const [hoveredTab, setHoveredTab] = useState(null);
 
-  const tabs = tabsFor(user).map((x) => ({ ...x, label: t(`tabs.${x.key}`) }));
+  const allowed = tabsFor(user);
+  if (!allowed.includes(view) && !PAGES.includes(view)) return <Navigate to={startPath(user)} replace />;
   const go = (key, state) => navigate(`/app/${key}`, { state: { ...state, at: Date.now() } });
-  const tabIndex = tabs.findIndex((t) => t.key === view);
-  if (tabIndex === -1 && !PAGES.includes(view)) return <Navigate to={startPath(user)} replace />;
-  const activeTab = tabs[tabIndex];
+  const group = groupOf(view, user);
+  const goGroup = (key) => go(groupsFor(user).find((g) => g.key === key).views[0]);
+  const tabs = allowed.map((key) => ({ key, label: t(`tabs.${key}`) }));
+  const Screen = SCREENS[view];
 
   return (
-    <Box>
-      <Box display="flex" justifyContent="center" mb={{ xs: 2, sm: 3 }} sx={{ mx: { xs: -1.5, sm: 0 } }}>
-        <Tabs
-          value={tabIndex === -1 ? false : tabIndex}
-          onChange={(e, i) => navigate(`/app/${tabs[i].key}`)}
-          variant="scrollable"
-          scrollButtons="auto"
-          allowScrollButtonsMobile
-          sx={{ maxWidth: '100%' }}
-        >
-          {tabs.map((t, i) => (
-            <Tab
-              key={t.key}
-              label={<>{t.icon} {t.label}</>}
-              className={`tab ${hoveredTab === i ? 'hovered' : ''}`}
-              onMouseEnter={() => setHoveredTab(i)}
-              onMouseLeave={() => setHoveredTab(null)}
-            />
-          ))}
-        </Tabs>
-      </Box>
-      <Box>
-        {activeTab && activeTab.render({ go, state: location.state })}
+    <Box display="flex" gap={4} alignItems="flex-start">
+      <SideMenu user={user} active={group?.key} onGo={goGroup} />
+      <Box component="main" sx={{ flex: 1, minWidth: 0 }}>
+        <SubTabs group={group} view={view} onGo={go} />
+        {Screen && <Screen go={go} user={user} state={location.state} />}
         {view === 'profile' && <Profile userDetails={user} />}
         {view === 'settings' && <Settings user={user} tabs={tabs} onLogout={signOut} />}
       </Box>
+      <BottomBar active={group?.key} onGo={goGroup} />
     </Box>
   );
 }
@@ -235,7 +221,7 @@ function App() {
           <Route path="/login" element={<GuestOnly user={user}><Shell user={user}><AuthPage mode="login" /></Shell></GuestOnly>} />
           <Route path="/register" element={<GuestOnly user={user}><Shell user={user}><AuthPage mode="register" /></Shell></GuestOnly>} />
           <Route path="/app" element={<Navigate to={startPath(user)} replace />} />
-          <Route path="/app/:view" element={<RequireAuth user={user}><Shell user={user}><Dashboard user={user} /></Shell></RequireAuth>} />
+          <Route path="/app/:view" element={<RequireAuth user={user}><Shell user={user} appNav><Dashboard user={user} /></Shell></RequireAuth>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       )}
