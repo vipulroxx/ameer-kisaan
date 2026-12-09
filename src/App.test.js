@@ -57,7 +57,7 @@ it('opens the Today screen by default after sign-in', async () => {
 it('bottom bar and side menu switch between the five places', async () => {
   start('/app/today', USER);
   await screen.findByText('screen:today');
-  const [bottom] = screen.getAllByRole('navigation', { name: 'Main menu' });
+  const bottom = screen.getByRole('navigation', { name: 'Quick menu' });
   fireEvent.click(within(bottom).getByRole('button', { name: /My farm/ }));
   expect(await screen.findByText('screen:crops')).toBeInTheDocument();
   // Groups with several screens show sub-tabs.
@@ -125,7 +125,7 @@ it('shows Hindi menu labels when the app is in Hindi', async () => {
   start('/app/weather', USER);
   await screen.findByText('screen:weather');
   expect(screen.getByRole('tab', { name: 'मौसम' })).toBeInTheDocument();
-  const [bottom] = screen.getAllByRole('navigation', { name: 'मुख्य मेन्यू' });
+  const bottom = screen.getByRole('navigation', { name: 'नीचे का मेन्यू' });
   expect(within(bottom).getByRole('button', { name: /किसान AI/ })).toBeInTheDocument();
   expect(within(bottom).getByRole('button', { name: /मेरा खेत/ })).toBeInTheDocument();
 });
