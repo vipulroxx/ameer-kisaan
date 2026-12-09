@@ -52,6 +52,7 @@ const SCREENS = {
   today: ({ go, user }) => <TodayScreen user={user} onGo={go} />,
   weather: () => <WeatherCard />,
   crops: ({ state }) => <CropSelection trackCrop={state?.track} />,
+  guide: ({ go }) => <CropSelection view="guide" onTrack={(crop) => go('crops', { track: crop })} />,
   recommendations: ({ go }) => <CropRecommendation onTrack={(crop) => go('crops', { track: crop })} />,
   issues: ({ go }) => <IssuesScreen onAsk={(ask) => go('assistant', { ask })} />,
   assistant: ({ state }) => <KisaanAssistant initialQuestion={state?.ask} />,

@@ -49,7 +49,11 @@ const v = (theme) => theme.vars || theme;
 let theme = createTheme({
   cssVariables: { colorSchemeSelector: 'data-color-scheme' },
   colorSchemes: { light: { palette: light }, dark: { palette: dark } },
-  shape: { borderRadius: 8 }, // sx borderRadius: 3 = 24px
+  // One corner system everywhere (sx borderRadius n = n × 8px):
+  //   surfaces (cards, panels, headers, dialogs) 16px = 2 · tiles and inputs 12px = 1.5 · pills 999 · avatars 50%.
+  // One spacing rhythm: 8px grid; page sections 24px apart (Stack spacing 3); card padding 20px phone / 24px wider;
+  // gaps inside a card 12–16px (1.5–2); grids spacing 2.
+  shape: { borderRadius: 8 },
   typography: {
     fontFamily: FONT,
     // Farmers read on small, bright-sunlight screens: larger body text, generous line height.
@@ -98,6 +102,10 @@ let theme = createTheme({
     MuiIconButton: {
       styleOverrides: { root: { minWidth: 44, minHeight: 44 }, sizeSmall: { minWidth: 40, minHeight: 40 } },
     },
+    MuiTypography: {
+      // Small labels are text, not headings: keeps the heading outline clean for screen readers.
+      defaultProps: { variantMapping: { subtitle1: 'p', subtitle2: 'p' } },
+    },
     MuiPaper: {
       // Dark mode: no white overlay on elevated surfaces; colours come from the palette.
       styleOverrides: { root: { backgroundImage: 'none' } },
@@ -106,18 +114,18 @@ let theme = createTheme({
       defaultProps: { elevation: 0 },
       styleOverrides: {
         root: ({ theme: t }) => ({
-          border: `1px solid ${v(t).palette.divider}`, borderRadius: 18,
+          border: `1px solid ${v(t).palette.divider}`, borderRadius: 16,
           boxShadow: '0 1px 2px rgba(16, 32, 20, 0.04), 0 8px 24px -12px rgba(16, 32, 20, 0.12)',
           ...t.applyStyles('dark', { boxShadow: 'none' }),
         }),
       },
     },
     MuiCardContent: {
-      styleOverrides: { root: { [down('sm')]: { padding: 16, '&:last-child': { paddingBottom: 16 } } } },
+      styleOverrides: { root: { padding: 24, '&:last-child': { paddingBottom: 24 }, [down('sm')]: { padding: 20, '&:last-child': { paddingBottom: 20 } } } },
     },
     MuiAppBar: { defaultProps: { elevation: 0 } },
     MuiContainer: {
-      styleOverrides: { root: { [down('sm')]: { paddingLeft: 12, paddingRight: 12 } } },
+      styleOverrides: { root: { [down('sm')]: { paddingLeft: 16, paddingRight: 16 } } },
     },
     MuiTextField: { defaultProps: { variant: 'outlined' } },
     MuiOutlinedInput: {
@@ -126,7 +134,7 @@ let theme = createTheme({
     MuiInputLabel: { styleOverrides: { root: { fontSize: '1rem' } } },
     MuiFormHelperText: { styleOverrides: { root: { fontSize: '0.8125rem', marginLeft: 4 } } },
     MuiAlert: {
-      styleOverrides: { root: { borderRadius: 14, alignItems: 'flex-start' }, message: { fontSize: '0.9375rem' } },
+      styleOverrides: { root: { borderRadius: 12, alignItems: 'flex-start' }, message: { fontSize: '0.9375rem' } },
     },
     MuiTab: {
       styleOverrides: {
