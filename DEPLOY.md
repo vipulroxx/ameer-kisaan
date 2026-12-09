@@ -94,16 +94,17 @@ crops and acres, expected harvest value and profit, stock, problem reports, Chau
 limits. Counts only: no names, emails or phone numbers. Rough yields, prices and costs used for the
 profit estimate live in `src/Backend/app/services/economics.py`.
 
-`.github/workflows/daily-report.yml` saves each day's headline numbers at 07:00 IST (for the trend
-table) and can email a summary. All free. To switch it on:
+The server saves each day's report by itself (shortly after midnight IST, kept awake by the
+keep-alive job), so the trend table, past days and the "report ready" card on Today need no setup.
 
-1. Make a random token: `python3 -c "import secrets;print(secrets.token_urlsafe(32))"`
-2. Render → ameer-kisaan → Environment → add `INSIGHTS_CRON_TOKEN` = that token (saves and redeploys).
-3. GitHub → repo Settings → Secrets and variables → Actions → New repository secret
-   `INSIGHTS_CRON_TOKEN` = the same token.
-4. Optional email: add secrets `REPORT_GMAIL_USER` (your Gmail address), `REPORT_GMAIL_APP_PASSWORD`
-   (Google Account → Security → 2-Step Verification → App passwords) and, if it should go elsewhere,
-   `REPORT_TO`.
+Optional morning email: `.github/workflows/daily-report.yml` can email a summary at 07:00 IST.
+It needs:
+
+1. A random token: `python3 -c "import secrets;print(secrets.token_urlsafe(32))"`
+2. Render → ameer-kisaan → Environment → `INSIGHTS_CRON_TOKEN` = that token.
+3. GitHub → repo Settings → Secrets and variables → Actions → secret `INSIGHTS_CRON_TOKEN` = the same token.
+4. Secrets `REPORT_GMAIL_USER` (your Gmail address), `REPORT_GMAIL_APP_PASSWORD`
+   (Google Account → Security → 2-Step Verification → App passwords) and optionally `REPORT_TO`.
 5. Test it: Actions → Daily admin report → Run workflow.
 
 The repository is public, so the job never prints report numbers to its log.
