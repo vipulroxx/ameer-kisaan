@@ -84,7 +84,7 @@ The script reports held-out accuracy in `models/crop_classifier.metrics.json`. W
 | Brute force | Per-account lockout (5 failures / 15 min), per-IP rate limits, plus WAF rate rules in AWS |
 | CSRF | SameSite=Strict + required `X-Requested-With` header + CORS limited to the app's origin |
 | Authorisation | Roles (`user`, `admin`); admin cannot be self-assigned; per-user data is keyed by the token's user id, so cross-user access is impossible by design |
-| Sensitive IDs | Aadhaar and PAN are optional, AES-256-GCM encrypted per field, and only ever returned masked |
+| Personal data | Aadhaar and PAN are never collected (any stored before are erased at startup). Phone is optional. Aadhaar, PAN, phone and email are removed from forum posts; Aadhaar and PAN from reports. Audit logs (with IP) are deleted after one year. Users can delete their account. |
 | Uploads | Images decoded and re-encoded server-side (EXIF/GPS stripped, non-images and decompression bombs rejected, 5 MB cap), private bucket, 15-minute presigned links |
 | Input | Strict schemas with length limits; unknown fields rejected; validation errors never echo submitted values |
 | AI | Prompt-injection screening, PII redaction before text reaches the LLM and in chat history, answers grounded only in retrieved passages (no context → no LLM call) |

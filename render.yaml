@@ -17,8 +17,8 @@ services:
         value: prod
       - key: LOG_LEVEL
         value: INFO
-      # Generated once by Render. FIELD_ENCRYPTION_KEY encrypts Aadhaar/PAN numbers:
-      # never change it, or stored numbers can no longer be decrypted.
+      # Generated once by Render. FIELD_ENCRYPTION_KEY is kept for field encryption
+      # (Aadhaar/PAN are no longer collected); don't change it once set.
       - key: JWT_SECRET
         generateValue: true
       # Standard base64 of 32 random bytes:  python3 -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"
