@@ -68,8 +68,8 @@ The AWS stack in `infra/terraform` is kept for reference only. It is paid (about
    and S3 keys, Groq key, Gemini key, Render API key).
 2. Create the Render web service from `render.yaml` (Blueprint), or with the Render API using the same
    settings, and set the `sync: false` variables. Generate `FIELD_ENCRYPTION_KEY` once with
-   `python3 -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"`. Keep it forever,
-   because it decrypts stored Aadhaar/PAN numbers.
+   `python3 -c "import os,base64;print(base64.b64encode(os.urandom(32)).decode())"` and keep it. (Aadhaar
+   and PAN are no longer collected; any stored by older versions are erased at startup.)
 3. Create the private bucket `ameer-kisaan-uploads` in Supabase Storage.
 4. Every push to `main` redeploys automatically.
 
