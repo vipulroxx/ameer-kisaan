@@ -1,0 +1,80 @@
+# Every morning at 07:00 IST: saves yesterday's admin report in the app (Admin -> Daily report)
+# and, if Gmail is set up, emails the headline numbers and alerts to the admin.
+#
+# Setup (all free):
+#   Render env var  INSIGHTS_CRON_TOKEN = a long random string (python3 -c "import secrets;print(secrets.token_urlsafe(32))")
+#   Repo secret     INSIGHTS_CRON_TOKEN = the same string
+#   Repo variable   PRODUCTION_URL      = https://ameer-kisaan.onrender.com (already used by keepalive)
+#   Optional email: repo secrets REPORT_GMAIL_USER, REPORT_GMAIL_APP_PASSWORD (a Google "app password"),
+#                   REPORT_TO (where to send; defaults to REPORT_GMAIL_USER)
+#
+# The repository is public, so this job never prints report numbers to its log.
+name: Daily admin report
+
+on:
+  schedule:
+    - cron: "30 1 * * *"   # 01:30 UTC = 07:00 IST
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  report:
+    if: ${{ vars.PRODUCTION_URL != '' && !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Save yesterday's report
+        env:
+          URL: ${{ vars.PRODUCTION_URL }}
+          TOKEN: ${{ secrets.INSIGHTS_CRON_TOKEN }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "INSIGHTS_CRON_TOKEN is not set: skipping"; exit 0; }
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o "$RUNNER_TEMP/report.json" -w '%{http_code}' --max-time 120 -X POST \
+              -H "X-Cron-Token: $TOKEN" "$URL/api/v1/admin/insights/snapshot" || true)
+            echo "attempt $i: HTTP $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          exit 1
+
+      - name: Email the summary
+        env:
+          URL: ${{ vars.PRODUCTION_URL }}
+          GMAIL_USER: ${{ secrets.REPORT_GMAIL_USER }}
+          GMAIL_PASS: ${{ secrets.REPORT_GMAIL_APP_PASSWORD }}
+          REPORT_TO: ${{ secrets.REPORT_TO }}
+        run: |
+          [ -n "$GMAIL_USER" ] && [ -n "$GMAIL_PASS" ] && [ -s "$RUNNER_TEMP/report.json" ] || { echo "email not set up: skipping"; exit 0; }
+          python3 - <<'PY'
+          import json, os, smtplib
+          from email.message import EmailMessage
+          r = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "report.json")))
+          h = r["headline"]
+          rs = lambda v: "Rs {:,.0f}".format(v or 0)
+          rows = [
+              ("Registered users", h["users"]), ("New users", h["newUsers"]),
+              ("Active users (day / week)", f'{h["dailyActive"]} / {h["weeklyActive"]}'),
+              ("Kisaan AI questions", h["aiQuestions"]), ("AI answers from guides (7 days)", f'{h["aiGroundedPct"] or 0}%'),
+              ("Crops being tracked", f'{h["activeCrops"]} ({h["acres"]} acres)'),
+              ("Expected net from tracked crops", rs(h["expectedNetRs"])), ("Stock value in app", rs(h["stockValueRs"])),
+              ("Problem reports open / new", f'{h["openReports"]} / {h["newReports"]}'),
+              ("Chaupal posts", h["forumPosts"]), ("AI free allowance used", f'{h["aiAllowancePct"] or 0}%'),
+          ]
+          table = "".join(f"<tr><td style='padding:4px 12px 4px 0;color:#555'>{k}</td><td style='padding:4px 0'><b>{v}</b></td></tr>" for k, v in rows)
+          alerts = "".join(f"<li>{a['en']}</li>" for a in r["alerts"]) or "<li>Nothing needs attention.</li>"
+          link = os.environ["URL"].rstrip("/") + "/app/admin"
+          html = (f"<h2 style='margin:0 0 8px'>Ameer Kisaan: {r['day']}</h2><table>{table}</table>"
+                  f"<h3>Needs attention</h3><ul>{alerts}</ul><p><a href='{link}'>Open the full report</a> (Admin &rarr; Daily report)</p>")
+          msg = EmailMessage()
+          msg["Subject"] = f"Ameer Kisaan daily report: {r['day']}"
+          msg["From"] = os.environ["GMAIL_USER"]
+          msg["To"] = os.environ.get("REPORT_TO") or os.environ["GMAIL_USER"]
+          msg.set_content("Open the HTML version of this email, or the Admin -> Daily report page.")
+          msg.add_alternative(html, subtype="html")
+          with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=30) as s:
+              s.login(os.environ["GMAIL_USER"], os.environ["GMAIL_PASS"])
+              s.send_message(msg)
+          print("email sent")
+          PY

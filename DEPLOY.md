@@ -86,3 +86,24 @@ requests that try to forge it, while `X-Forwarded-For` keeps whatever the client
   "temporarily unavailable" until the window resets; the rest of the app is unaffected.
 - On the Gemini free tier, Google may use requests (knowledge-base text and farmers' questions, which
   are embedded for search) to improve its products. Switch to a paid key to opt out.
+
+## Daily admin report
+
+Admins see a live report under **Admin → Daily report**: users, activity, Kisaan AI topics and gaps,
+crops and acres, expected harvest value and profit, stock, problem reports, Chaupal and the free-plan
+limits. Counts only: no names, emails or phone numbers. Rough yields, prices and costs used for the
+profit estimate live in `src/Backend/app/services/economics.py`.
+
+`.github/workflows/daily-report.yml` saves each day's headline numbers at 07:00 IST (for the trend
+table) and can email a summary. All free. To switch it on:
+
+1. Make a random token: `python3 -c "import secrets;print(secrets.token_urlsafe(32))"`
+2. Render → ameer-kisaan → Environment → add `INSIGHTS_CRON_TOKEN` = that token (saves and redeploys).
+3. GitHub → repo Settings → Secrets and variables → Actions → New repository secret
+   `INSIGHTS_CRON_TOKEN` = the same token.
+4. Optional email: add secrets `REPORT_GMAIL_USER` (your Gmail address), `REPORT_GMAIL_APP_PASSWORD`
+   (Google Account → Security → 2-Step Verification → App passwords) and, if it should go elsewhere,
+   `REPORT_TO`.
+5. Test it: Actions → Daily admin report → Run workflow.
+
+The repository is public, so the job never prints report numbers to its log.
