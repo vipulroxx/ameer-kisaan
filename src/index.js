@@ -1,5 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '@fontsource/noto-sans/latin-400.css';
+import '@fontsource/noto-sans/latin-700.css';
+import '@fontsource/noto-sans/devanagari-400.css';
+import '@fontsource/noto-sans/devanagari-700.css';
 import './index.css';
 import './chartSetup';
 import App from './App';
@@ -11,14 +15,10 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 
 root.render(
   <React.StrictMode>
-    <link
-  rel="stylesheet"
-  href="https://unpkg.com/leaflet/dist/leaflet.css"
-/>
-  {/* basename lets the app run under a sub-path, e.g. GitHub Pages' /ameer-kisaan */}
-  <BrowserRouter basename={process.env.PUBLIC_URL}>
-    <App />
-  </BrowserRouter>  
+    {/* basename lets the app run under a sub-path, e.g. GitHub Pages' /ameer-kisaan */}
+    <BrowserRouter basename={process.env.PUBLIC_URL}>
+      <App />
+    </BrowserRouter>
   </React.StrictMode>
 );
 
