@@ -55,8 +55,10 @@ const SCREENS = {
   guide: ({ go }) => <CropSelection view="guide" onTrack={(crop) => go('crops', { track: crop })} />,
   recommendations: ({ go }) => <CropRecommendation onTrack={(crop) => go('crops', { track: crop })} />,
   issues: ({ go }) => <IssuesScreen onAsk={(ask) => go('assistant', { ask })} />,
-  assistant: ({ state }) => <KisaanAssistant initialQuestion={state?.ask} />,
-  schemes: ({ go }) => <GovernmentSchemes onAsk={(ask) => go('assistant', { ask })} />,
+  assistant: ({ go, state }) => (
+    <KisaanAssistant initialQuestion={state?.ask} onOpen={(view) => go(view)} onOpenScheme={(scheme) => go('schemes', { scheme })} />
+  ),
+  schemes: ({ go, state }) => <GovernmentSchemes focus={state?.scheme} onAsk={(ask) => go('assistant', { ask })} />,
   inventory: () => <InventoryManagement />,
   forum: () => <Forum />,
   // Only reachable by admins; the API also refuses every admin call from anyone else.
