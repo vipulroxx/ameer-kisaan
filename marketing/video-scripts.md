@@ -38,12 +38,9 @@ with their permission.
 
 ---
 
-## Upload the two existing landing-page videos to YouTube (important for ₹0)
+## Landing page uses poster images, not videos (important for ₹0)
 
-The two videos in `public/videos/` are about 12 MB each and are served from Render's free plan, which allows
-**5 GB of bandwidth a month**. If marketing works, video plays alone could use that up, and the site would
-then pause until the next month. Uploading them to YouTube costs nothing and removes that load. The site's
-security policy already allows YouTube embeds (`frame-src https://www.youtube.com`). Send me the YouTube
-links and I'll swap the players over.
-
-Also record **Hindi narration** for them. The landing page currently says "वीडियो में आवाज़ अंग्रेज़ी में है".
+The two ~12 MB videos were removed from `public/videos/` (they are still in git history) and replaced with
+two poster images in `public/posters/` (~170 KB together). Render's free plan allows **5 GB of bandwidth a
+month**, and video plays could use that up and pause the site. To show the videos again, upload them to
+YouTube (free) and embed them; the security policy already allows `frame-src https://www.youtube.com`.
