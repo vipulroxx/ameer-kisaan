@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useNavigate, useParams, useLocation } from 're
 import { Container, Box, Typography, AppBar, Toolbar, Tabs, Tab, CircularProgress } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
+import { MotionConfig } from 'framer-motion';
 import theme from './theme';
 import { FaCloudSun, FaLeaf, FaSeedling, FaBug, FaLandmark, FaWarehouse, FaComments, FaRobot, FaUserShield } from 'react-icons/fa';
 import CropRecommendation from './Components/dashboard/CropRecommendation';
@@ -33,7 +34,7 @@ const COPY = {
 const Footer = () => {
   const { t } = useCopy(COPY);
   return (
-    <AppBar component="footer" position="static" color="primary" className="app-footer">
+    <AppBar component="footer" position="static" color="inherit" className="app-footer" sx={{ bgcolor: 'brand.main', color: 'brand.contrastText' }}>
       <Toolbar variant="dense" sx={{ minHeight: { xs: 48, sm: 56 }, justifyContent: 'center' }}>
         <Typography variant="body2" color="inherit" sx={{ textAlign: 'center', fontSize: { xs: '0.8rem', sm: '0.9rem' } }}>
           {t('footer', { y: new Date().getFullYear() })}
@@ -221,8 +222,11 @@ function App() {
 
   return (
     <LanguageProvider>
-    <ThemeProvider theme={theme}>
-      <CssBaseline />
+    {/* Light or dark follows the phone unless chosen in Settings → Appearance. */}
+    <ThemeProvider theme={theme} defaultMode="system" disableTransitionOnChange>
+      <CssBaseline enableColorScheme />
+      {/* Animations respect the phone's "reduce motion" setting. */}
+      <MotionConfig reducedMotion="user">
       {restoring ? (
         <Box display="flex" justifyContent="center" alignItems="center" minHeight="100vh"><CircularProgress /></Box>
       ) : (
@@ -235,6 +239,7 @@ function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       )}
+      </MotionConfig>
     </ThemeProvider>
     </LanguageProvider>
   );
