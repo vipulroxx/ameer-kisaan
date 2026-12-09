@@ -49,7 +49,7 @@ const v = (theme) => theme.vars || theme;
 let theme = createTheme({
   cssVariables: { colorSchemeSelector: 'data-color-scheme' },
   colorSchemes: { light: { palette: light }, dark: { palette: dark } },
-  shape: { borderRadius: 14 },
+  shape: { borderRadius: 8 }, // sx borderRadius: 3 = 24px
   typography: {
     fontFamily: FONT,
     // Farmers read on small, bright-sunlight screens: larger body text, generous line height.

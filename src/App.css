@@ -13,7 +13,6 @@
   flex-direction: column;
   flex: 1 0 auto;
   margin-top: 24px;
-  padding-bottom: 32px;
 }
 
 /* Screens that wrap themselves in another <Container> would get double
@@ -32,35 +31,8 @@
   flex-shrink: 0;
 }
 
-.tab {
-  transition: transform 0.3s, opacity 0.3s;
-  opacity: 0.85;
-}
-
-.tab.Mui-selected {
-  opacity: 1;
-}
-
-/* Hover zoom only where there is a real pointer; on touch it sticks. */
-@media (hover: hover) and (pointer: fine) {
-  .tab.hovered {
-    transform: scale(1.1);
-    opacity: 1;
-  }
-}
-
-.icon {
-  margin-right: 5px;
-  vertical-align: -2px;
-}
-
 @media (max-width: 600px) {
   .main-container {
     margin-top: 12px;
-    padding-bottom: 20px;
-  }
-
-  .tab .icon {
-    margin-right: 4px;
   }
 }

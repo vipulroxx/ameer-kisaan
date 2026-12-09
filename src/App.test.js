@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from './App';
 import { authApi, onSessionChange } from './Components/services/api';
@@ -8,6 +8,9 @@ import { savePreferences } from './Components/services/preferences';
 // Screens are tested on their own; here they are stubs so routing can be checked quickly.
 const stub = (name) => () => <div>{`screen:${name}`}</div>;
 jest.mock('./Components/dashboard/WeatherCard', () => stub('weather'));
+jest.mock('./Components/dashboard/TodayScreen', () => ({ onGo }) => (
+  <button type="button" onClick={() => onGo('weather')}>screen:today</button>
+));
 jest.mock('./Components/dashboard/CropSelection', () => stub('crops'));
 jest.mock('./Components/dashboard/CropRecommendation', () => stub('recommendations'));
 jest.mock('./Components/risk_management/IssuesScreen', () => ({ onAsk }) => (
@@ -46,8 +49,30 @@ it('sends signed-out visitors to the login page', async () => {
   expect(await screen.findByText('screen:login')).toBeInTheDocument();
 });
 
-it('opens the weather screen by default after sign-in', async () => {
+it('opens the Today screen by default after sign-in', async () => {
   start('/app', USER);
+  expect(await screen.findByText('screen:today')).toBeInTheDocument();
+});
+
+it('bottom bar and side menu switch between the five places', async () => {
+  start('/app/today', USER);
+  await screen.findByText('screen:today');
+  const [bottom] = screen.getAllByRole('navigation', { name: 'Main menu' });
+  fireEvent.click(within(bottom).getByRole('button', { name: /My farm/ }));
+  expect(await screen.findByText('screen:crops')).toBeInTheDocument();
+  // Groups with several screens show sub-tabs.
+  fireEvent.click(screen.getByRole('tab', { name: 'My stock' }));
+  expect(await screen.findByText('screen:inventory')).toBeInTheDocument();
+  fireEvent.click(within(bottom).getByRole('button', { name: /Help/ }));
+  expect(await screen.findByText('screen:issues')).toBeInTheDocument();
+  fireEvent.click(within(bottom).getByRole('button', { name: /Kisaan AI/ }));
+  expect(await screen.findByText(/screen:assistant/)).toBeInTheDocument();
+  expect(within(bottom).getByRole('button', { name: /Kisaan AI/ })).toHaveAttribute('aria-current', 'page');
+});
+
+it('Today hands off to the full weather screen', async () => {
+  start('/app/today', USER);
+  fireEvent.click(await screen.findByText('screen:today'));
   expect(await screen.findByText('screen:weather')).toBeInTheDocument();
 });
 
@@ -60,7 +85,7 @@ it('honours the start screen chosen in Settings', async () => {
 it('ignores a start screen the user cannot open', async () => {
   savePreferences({ startTab: 'admin' });
   start('/app', USER);
-  expect(await screen.findByText('screen:weather')).toBeInTheDocument();
+  expect(await screen.findByText('screen:today')).toBeInTheDocument();
 });
 
 it('renders profile and settings pages', async () => {
@@ -68,19 +93,19 @@ it('renders profile and settings pages', async () => {
   expect(await screen.findByText('screen:settings')).toBeInTheDocument();
 });
 
-it('shows the admin tab only to admins', async () => {
+it('shows the admin menu entry only to admins', async () => {
   const { unmount } = start('/app/weather', USER);
   await screen.findByText('screen:weather');
-  expect(screen.queryByRole('tab', { name: /Admin/ })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Admin$/ })).toBeNull();
   unmount();
   start('/app/admin', { ...USER, role: 'admin' });
   expect(await screen.findByText('screen:admin')).toBeInTheDocument();
-  expect(screen.getByRole('tab', { name: /Admin/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /^Admin$/ })).toBeInTheDocument();
 });
 
 it('non-admins asking for the admin screen are redirected', async () => {
   start('/app/admin', USER);
-  expect(await screen.findByText('screen:weather')).toBeInTheDocument();
+  expect(await screen.findByText('screen:today')).toBeInTheDocument();
 });
 
 it('account menu navigates and signs out', async () => {
@@ -95,12 +120,14 @@ it('account menu navigates and signs out', async () => {
   expect(await screen.findByText('screen:home')).toBeInTheDocument();
 });
 
-it('shows Hindi tab labels when the app is in Hindi', async () => {
+it('shows Hindi menu labels when the app is in Hindi', async () => {
   window.localStorage.setItem('ak-lang', 'hi');
   start('/app/weather', USER);
   await screen.findByText('screen:weather');
-  expect(screen.getByRole('tab', { name: /मौसम/ })).toBeInTheDocument();
-  expect(screen.getByRole('tab', { name: /किसान AI/ })).toBeInTheDocument();
+  expect(screen.getByRole('tab', { name: 'मौसम' })).toBeInTheDocument();
+  const [bottom] = screen.getAllByRole('navigation', { name: 'मुख्य मेन्यू' });
+  expect(within(bottom).getByRole('button', { name: /किसान AI/ })).toBeInTheDocument();
+  expect(within(bottom).getByRole('button', { name: /मेरा खेत/ })).toBeInTheDocument();
 });
 
 it('"Ask Kisaan AI" on the Issues screen opens the assistant with the question', async () => {
