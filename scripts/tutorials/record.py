@@ -23,7 +23,8 @@ import imageio_ffmpeg
 from playwright.sync_api import sync_playwright
 
 import sound
-from pages import PAGES, SEEN, SOWN, TITLES
+import say
+from pages import PAGES
 
 HERE = Path(__file__).parent
 WEB, API = "http://localhost:3000", "http://localhost:8001/api/v1"
@@ -33,7 +34,7 @@ PASSWORD = "Kheti-Badi-2026x"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 STAGE = """<!doctype html><meta charset=utf-8><style>
-*{box-sizing:border-box;margin:0} body{width:%(W)dpx;height:%(H)dpx;overflow:hidden;background:#12301c;font-family:'Kohinoor Devanagari','Noto Sans Devanagari',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0} body{width:%(W)dpx;height:%(H)dpx;overflow:hidden;background:#12301c;font-family:'Kohinoor Devanagari','Noto Sans Devanagari','Kohinoor Bangla','Noto Sans Bengali',system-ui,sans-serif}
 iframe{position:absolute;left:0;top:0;width:%(W)dpx;height:%(app)dpx;border:0;background:#fff}
 #cap{position:absolute;left:0;right:0;bottom:0;height:%(cap)dpx;background:#12301c;border-top:3px solid #e3a51f;color:#fff;display:grid;place-items:center;text-align:center;padding:6px 14px;font-size:19px;font-weight:600;line-height:1.38}
 #ring{position:absolute;border:4px solid #ff9800;border-radius:14px;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 4px 18px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none}
@@ -80,8 +81,7 @@ def farmer(name):
 
 
 def seed(page, lang, token, user):
-    hi = lang == "hi"
-    pick = lambda a, b: a if hi else b
+    pick = lambda a, b: say.word(a, b, lang)
     if page in ("inventory", "profile"):
         for name, cat, var, q, unit, price in [
             (pick("यूरिया", "Urea"), "fertiliser", pick("नीम लेपित", "Neem coated"), 90, "kg", 6),
@@ -95,16 +95,16 @@ def seed(page, lang, token, user):
         api("PATCH", f"/reports/{user['id']}/{rep['id']}", {"status": "resolved", "adminNote": pick(
             "पीले चिपचिपे ट्रैप लगाएँ, फिर नीम तेल छिड़कें। हवा में छिड़काव न करें।", "Put up yellow sticky traps, then spray neem oil. Do not spray in wind.")}, admin["accessToken"])
     if page == "forum":
-        posts = pick([("बिरसा उराँव", "गोबर की खाद से इस बार मिट्टी में नमी अच्छी रही।"), ("सुनीता देवी", "गेहूँ बोने के 21 दिन बाद पहला पानी दिया, पौधे अच्छे हैं।")],
-                     [("Birsa Oraon", "Farmyard manure kept the soil moist this time."), ("Sunita Devi", "I gave wheat its first water 21 days after sowing. The plants look good.")])
+        posts = [(pick("बिरसा उराँव", "Birsa Oraon"), pick("गोबर की खाद से इस बार मिट्टी में नमी अच्छी रही।", "Farmyard manure kept the soil moist this time.")),
+                 (pick("सुनीता देवी", "Sunita Devi"), pick("गेहूँ बोने के 21 दिन बाद पहला पानी दिया, पौधे अच्छे हैं।",
+                                                           "I gave wheat its first water 21 days after sowing. The plants look good."))]
         for name, text in posts:
             t, *_ = farmer(name)
             api("POST", "/forum/posts", {"text": text}, t)
 
 
 def ai_reply(question, lang):
-    hi = lang == "hi"
-    pick = lambda a, b: a if hi else b
+    pick = lambda a, b: say.word(a, b, lang)
     base = {"grounded": True, "conversationId": "demo", "schemes": [], "actions": [], "followUps": []}
     if "45" in question:
         return {**base, "answer": pick("मैंने फ़ॉर्म भर दिया है। जाँच लें और पक्का करें दबाएँ।", "I have filled in the form. Check it and press Confirm."), "sources": [], "steps": [],
@@ -121,7 +121,7 @@ class Player:
         self.page, self.lang = page, lang
         self.f = page.frame_locator("#app")
 
-    def w(self, hi, en): return hi if self.lang == "hi" else en
+    def w(self, hi, en): return say.word(hi, en, self.lang)
     def photo(self, name): return str(HERE / "photos" / name)
     def pause(self, ms): self.page.wait_for_timeout(ms)
     def key(self, k): self.page.keyboard.press(k)
@@ -188,8 +188,8 @@ def routes(ctx, page, lang, work, ip):
     ctx.route("**/api/v1/**", lambda r: r.continue_(url=API + r.request.url.split("/api/v1", 1)[1], headers={**r.request.headers, "x-demo-ip": ip}))
     weather = (work / "weather.json").read_text()
     ctx.route("https://api.open-meteo.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body=weather, headers={"Access-Control-Allow-Origin": "*"}))
-    title = TITLES[page][lang == "en"]
-    html = STAGE % {"W": W, "H": H, "app": H - CAPTION, "cap": CAPTION, "title": title, "brand": "अमीर किसान · वीडियो गाइड" if lang == "hi" else "Ameer Kisaan · Video guide"}
+    title = say.title(page, lang)
+    html = STAGE % {"W": W, "H": H, "app": H - CAPTION, "cap": CAPTION, "title": title, "brand": say.brand(lang)}
     ctx.route(f"{WEB}/__stage", lambda r: r.fulfill(status=200, content_type="text/html", body=html))
     if page == "assistant":
         def answer(r):
@@ -202,7 +202,7 @@ def routes(ctx, page, lang, work, ip):
                 return r.fallback()
             res = r.fetch(url=r.request.url.replace(WEB + "/api/v1", API))
             data = res.json()
-            data["items"] = [p for p in data["items"] if bool(re.search("[\u0900-\u097f]", p["text"])) == (lang == "hi")][:2]
+            data["items"] = [p for p in data["items"] if re.search(say.SCRIPT[lang], p["text"])][:2]
             r.fulfill(response=res, json=data)
         ctx.route(re.compile(r"/api/v1/forum/posts(\?.*)?$"), feed)
 
@@ -221,7 +221,7 @@ def record(job):
     frames, starts, problems = [], [], []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--mute-audio"])
-        ctx = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=SCALE, locale="hi-IN" if lang == "hi" else "en-IN",
+        ctx = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=SCALE, locale=f"{lang}-IN",
                                   timezone_id="Asia/Kolkata", color_scheme="light", has_touch=True)
         ctx.add_cookies([{"name": "ak_refresh", "value": cookie, "domain": "localhost", "path": "/api/v1/auth", "httpOnly": True, "sameSite": "Strict"}])
         prefs = {"district": "Ranchi"}
@@ -245,7 +245,7 @@ def record(job):
             frames.append((e["metadata"]["timestamp"], f))
             cdp.send("Page.screencastFrameAck", {"sessionId": e["sessionId"]})
         cdp.on("Page.screencastFrame", on_frame)
-        caption = lambda n: page.evaluate("t => cap.textContent = t", PAGES[page_key][n][lang == "en"])
+        caption = lambda n: page.evaluate("t => cap.textContent = t", say.line(page_key, n, lang))
         caption(0)
         cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 90, "maxWidth": 720, "maxHeight": 1280, "everyNthFrame": 2})
         page.wait_for_timeout(500)
