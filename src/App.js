@@ -18,6 +18,7 @@ import Profile from './Components/auth/Profile';
 import Settings from './Components/auth/Settings';
 import Registration from './Components/auth/Registration';
 import Login from './Components/auth/Login';
+import AccountNeeded from './Components/auth/AccountNeeded';
 import IssuesScreen from './Components/risk_management/IssuesScreen';
 import KisaanAssistant from './Components/collaboration/KisaanAssistant';
 import HomePage from './Components/landing/HomePage';
@@ -72,11 +73,19 @@ const tabsFor = (user) => groupsFor(user).flatMap((g) => g.views);
 
 const PAGES = ['profile', 'settings'];
 
+// Screens a guest can use without an account. They read only public data; every other screen
+// shows AccountNeeded instead, and the API refuses its calls without a session anyway.
+const GUEST_VIEWS = ['today', 'weather', 'guide', 'recommendations', 'schemes'];
+
 // The start screen chosen in Settings, if it is still one this user can open.
 const startPath = (user) => {
+  if (!user) return '/app/today';
   const { startTab } = getPreferences();
   return `/app/${tabsFor(user).includes(startTab) ? startTab : 'today'}`;
 };
+
+// Router state that brings someone back to this screen (and what they tapped) after logging in.
+const returnTo = ({ pathname, state }) => ({ from: pathname, fromState: state });
 
 function useSignOut() {
   const navigate = useNavigate();
@@ -91,8 +100,9 @@ function useSignOut() {
 function Shell({ user, children, appNav = false }) {
   const navigate = useNavigate();
   const { view } = useParams();
+  const location = useLocation();
   const [replay, setReplay] = useState(false);
-  const guided = appNav && !!user && hasTutorial(view);
+  const guided = appNav && hasTutorial(view);
   const signOut = useSignOut();
   // Menu keys: Profile, Settings, Logout, or any tab key (e.g. 'assistant').
   const handleMenuSelect = (menu) => {
@@ -108,6 +118,7 @@ function Shell({ user, children, appNav = false }) {
         onMenuSelect={handleMenuSelect}
         onHomeClick={() => navigate('/')}
         onGuide={guided ? () => setReplay(true) : undefined}
+        onLogin={appNav && !user ? () => navigate('/login', { state: returnTo(location) }) : undefined}
         isAuthenticated={!!user}
         user={user}
       />
@@ -115,7 +126,7 @@ function Shell({ user, children, appNav = false }) {
         sx={{ pb: appNav ? { xs: `${BOTTOM_BAR_HEIGHT + 24}px`, md: 4 } : { xs: 2.5, sm: 4 } }}>
         <Box position="relative" className="content-box">{children}</Box>
       </Container>
-      {guided && <TutorialGate key={`${user.id}-${view}`} view={view} userId={user.id} replay={replay} onReplayEnd={() => setReplay(false)} />}
+      {guided && <TutorialGate key={`${user?.id}-${view}`} view={view} userId={user?.id} replay={replay} onReplayEnd={() => setReplay(false)} />}
       {/* On phones the bottom bar replaces the footer; Today shows the helpline instead. */}
       <Box sx={appNav ? { display: { xs: 'none', md: 'block' } } : undefined}><Footer /></Box>
     </Box>
@@ -128,7 +139,8 @@ function AuthPage({ mode }) {
   const location = useLocation();
   const [error, setError] = useState('');
   const notice = location.state?.notice || '';
-  const goTo = (path) => { setError(''); navigate(path); };
+  // Keep where they were heading when switching between log in and sign up.
+  const goTo = (path) => { setError(''); navigate(path, { state: { ...location.state, notice: undefined } }); };
 
   const handleLogin = async ({ email, password }) => {
     setError('');
@@ -145,9 +157,15 @@ function AuthPage({ mode }) {
     setError('');
     try {
       await authApi.register(userData);
-      navigate('/login', { state: { notice: t('created') } });
     } catch (e) {
       setError(e.message || t('registerFailed'));
+      return;
+    }
+    try {
+      await authApi.login(userData.email, userData.password);
+    } catch {
+      // The account exists; only the automatic log-in failed (e.g. the connection dropped).
+      navigate('/login', { state: { ...location.state, notice: t('created') } });
     }
   };
 
@@ -177,13 +195,18 @@ function Dashboard({ user }) {
   const goGroup = (key) => go(groupsFor(user).find((g) => g.key === key).views[0]);
   const tabs = allowed.map((key) => ({ key, label: t(`tabs.${key}`) }));
   const Screen = SCREENS[view];
+  const needsAccount = !user && !GUEST_VIEWS.includes(view);
 
   return (
     <Box display="flex" gap={4} alignItems="flex-start">
       <SideMenu user={user} active={group?.key} onGo={goGroup} />
       <Box component="main" sx={{ flex: 1, minWidth: 0 }}>
         <SubTabs group={group} view={view} onGo={go} />
-        {Screen && <Screen go={go} user={user} state={location.state} />}
+        {needsAccount && (
+          <AccountNeeded view={view} onRegister={() => navigate('/register', { state: returnTo(location) })}
+            onLogin={() => navigate('/login', { state: returnTo(location) })} />
+        )}
+        {Screen && !needsAccount && <Screen go={go} user={user} state={location.state} />}
         {view === 'profile' && <Profile userDetails={user} />}
         {view === 'settings' && <Settings user={user} tabs={tabs} onLogout={signOut} />}
       </Box>
@@ -196,13 +219,15 @@ function Dashboard({ user }) {
 // originally asked for (or the dashboard).
 function GuestOnly({ user, children }) {
   const location = useLocation();
-  if (user) return <Navigate to={location.state?.from || startPath(user)} replace />;
+  if (user) return <Navigate to={location.state?.from || startPath(user)} state={location.state?.fromState} replace />;
   return children;
 }
 
+// Guests may look around; only the personal pages go straight to the login page.
 function RequireAuth({ user, children }) {
   const location = useLocation();
-  if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  const { view } = useParams();
+  if (!user && PAGES.includes(view)) return <Navigate to="/login" replace state={returnTo(location)} />;
   return children;
 }
 

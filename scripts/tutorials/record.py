@@ -22,7 +22,9 @@ from pathlib import Path
 import imageio_ffmpeg
 from playwright.sync_api import sync_playwright
 
-from pages import PAGES, SEEN, SOWN, TITLES
+import sound
+import say
+from pages import PAGES
 
 HERE = Path(__file__).parent
 WEB, API = "http://localhost:3000", "http://localhost:8001/api/v1"
@@ -32,7 +34,7 @@ PASSWORD = "Kheti-Badi-2026x"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
 STAGE = """<!doctype html><meta charset=utf-8><style>
-*{box-sizing:border-box;margin:0} body{width:%(W)dpx;height:%(H)dpx;overflow:hidden;background:#12301c;font-family:'Kohinoor Devanagari','Noto Sans Devanagari',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0} body{width:%(W)dpx;height:%(H)dpx;overflow:hidden;background:#12301c;font-family:'Kohinoor Devanagari','Noto Sans Devanagari','Kohinoor Bangla','Noto Sans Bengali',system-ui,sans-serif}
 iframe{position:absolute;left:0;top:0;width:%(W)dpx;height:%(app)dpx;border:0;background:#fff}
 #cap{position:absolute;left:0;right:0;bottom:0;height:%(cap)dpx;background:#12301c;border-top:3px solid #e3a51f;color:#fff;display:grid;place-items:center;text-align:center;padding:6px 14px;font-size:19px;font-weight:600;line-height:1.38}
 #ring{position:absolute;border:4px solid #ff9800;border-radius:14px;box-shadow:0 0 0 3px rgba(255,255,255,.85),0 4px 18px rgba(0,0,0,.35);opacity:0;transition:opacity .2s;pointer-events:none}
@@ -79,8 +81,7 @@ def farmer(name):
 
 
 def seed(page, lang, token, user):
-    hi = lang == "hi"
-    pick = lambda a, b: a if hi else b
+    pick = lambda a, b: say.word(a, b, lang)
     if page in ("inventory", "profile"):
         for name, cat, var, q, unit, price in [
             (pick("यूरिया", "Urea"), "fertiliser", pick("नीम लेपित", "Neem coated"), 90, "kg", 6),
@@ -94,16 +95,16 @@ def seed(page, lang, token, user):
         api("PATCH", f"/reports/{user['id']}/{rep['id']}", {"status": "resolved", "adminNote": pick(
             "पीले चिपचिपे ट्रैप लगाएँ, फिर नीम तेल छिड़कें। हवा में छिड़काव न करें।", "Put up yellow sticky traps, then spray neem oil. Do not spray in wind.")}, admin["accessToken"])
     if page == "forum":
-        posts = pick([("बिरसा उराँव", "गोबर की खाद से इस बार मिट्टी में नमी अच्छी रही।"), ("सुनीता देवी", "गेहूँ बोने के 21 दिन बाद पहला पानी दिया, पौधे अच्छे हैं।")],
-                     [("Birsa Oraon", "Farmyard manure kept the soil moist this time."), ("Sunita Devi", "I gave wheat its first water 21 days after sowing. The plants look good.")])
+        posts = [(pick("बिरसा उराँव", "Birsa Oraon"), pick("गोबर की खाद से इस बार मिट्टी में नमी अच्छी रही।", "Farmyard manure kept the soil moist this time.")),
+                 (pick("सुनीता देवी", "Sunita Devi"), pick("गेहूँ बोने के 21 दिन बाद पहला पानी दिया, पौधे अच्छे हैं।",
+                                                           "I gave wheat its first water 21 days after sowing. The plants look good."))]
         for name, text in posts:
             t, *_ = farmer(name)
             api("POST", "/forum/posts", {"text": text}, t)
 
 
 def ai_reply(question, lang):
-    hi = lang == "hi"
-    pick = lambda a, b: a if hi else b
+    pick = lambda a, b: say.word(a, b, lang)
     base = {"grounded": True, "conversationId": "demo", "schemes": [], "actions": [], "followUps": []}
     if "45" in question:
         return {**base, "answer": pick("मैंने फ़ॉर्म भर दिया है। जाँच लें और पक्का करें दबाएँ।", "I have filled in the form. Check it and press Confirm."), "sources": [], "steps": [],
@@ -120,7 +121,7 @@ class Player:
         self.page, self.lang = page, lang
         self.f = page.frame_locator("#app")
 
-    def w(self, hi, en): return hi if self.lang == "hi" else en
+    def w(self, hi, en): return say.word(hi, en, self.lang)
     def photo(self, name): return str(HERE / "photos" / name)
     def pause(self, ms): self.page.wait_for_timeout(ms)
     def key(self, k): self.page.keyboard.press(k)
@@ -187,8 +188,8 @@ def routes(ctx, page, lang, work, ip):
     ctx.route("**/api/v1/**", lambda r: r.continue_(url=API + r.request.url.split("/api/v1", 1)[1], headers={**r.request.headers, "x-demo-ip": ip}))
     weather = (work / "weather.json").read_text()
     ctx.route("https://api.open-meteo.com/**", lambda r: r.fulfill(status=200, content_type="application/json", body=weather, headers={"Access-Control-Allow-Origin": "*"}))
-    title = TITLES[page][lang == "en"]
-    html = STAGE % {"W": W, "H": H, "app": H - CAPTION, "cap": CAPTION, "title": title, "brand": "अमीर किसान · वीडियो गाइड" if lang == "hi" else "Ameer Kisaan · Video guide"}
+    title = say.title(page, lang)
+    html = STAGE % {"W": W, "H": H, "app": H - CAPTION, "cap": CAPTION, "title": title, "brand": say.brand(lang)}
     ctx.route(f"{WEB}/__stage", lambda r: r.fulfill(status=200, content_type="text/html", body=html))
     if page == "assistant":
         def answer(r):
@@ -201,7 +202,7 @@ def routes(ctx, page, lang, work, ip):
                 return r.fallback()
             res = r.fetch(url=r.request.url.replace(WEB + "/api/v1", API))
             data = res.json()
-            data["items"] = [p for p in data["items"] if bool(re.search("[\u0900-\u097f]", p["text"])) == (lang == "hi")][:2]
+            data["items"] = [p for p in data["items"] if re.search(say.SCRIPT[lang], p["text"])][:2]
             r.fulfill(response=res, json=data)
         ctx.route(re.compile(r"/api/v1/forum/posts(\?.*)?$"), feed)
 
@@ -220,7 +221,7 @@ def record(job):
     frames, starts, problems = [], [], []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel="chrome", headless=True, args=["--mute-audio"])
-        ctx = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=SCALE, locale="hi-IN" if lang == "hi" else "en-IN",
+        ctx = browser.new_context(viewport={"width": W, "height": H}, device_scale_factor=SCALE, locale=f"{lang}-IN",
                                   timezone_id="Asia/Kolkata", color_scheme="light", has_touch=True)
         ctx.add_cookies([{"name": "ak_refresh", "value": cookie, "domain": "localhost", "path": "/api/v1/auth", "httpOnly": True, "sameSite": "Strict"}])
         prefs = {"district": "Ranchi"}
@@ -244,7 +245,7 @@ def record(job):
             frames.append((e["metadata"]["timestamp"], f))
             cdp.send("Page.screencastFrameAck", {"sessionId": e["sessionId"]})
         cdp.on("Page.screencastFrame", on_frame)
-        caption = lambda n: page.evaluate("t => cap.textContent = t", PAGES[page_key][n][lang == "en"])
+        caption = lambda n: page.evaluate("t => cap.textContent = t", say.line(page_key, n, lang))
         caption(0)
         cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 90, "maxWidth": 720, "maxHeight": 1280, "everyNthFrame": 2})
         page.wait_for_timeout(500)
@@ -281,16 +282,14 @@ def record(job):
         nxt = frames[i + 1][0] if i + 1 < len(frames) else end
         lines += [f"file '{f}'", f"duration {max(nxt - t, 0.001):.4f}"]
     (shots / "list.txt").write_text("\n".join(lines + [f"file '{frames[-1][1]}'"]))
-    wavs, graph = [], []
-    for n, s in enumerate(starts):
-        wavs += ["-i", str(work / "voice" / name / f"{n}.wav")]
-        graph.append(f"[{n + 1}:a]adelay={int(max(s - t0, 0) * 1000)}:all=1[a{n}]")
-    graph.append("".join(f"[a{n}]" for n in range(len(starts))) + f"amix=inputs={len(starts)}:normalize=0,loudnorm=I=-16:TP=-1.5,aresample=24000[a]")
+    wav = work / f"{name}.sound.wav"
+    sound.write(work / "voice" / name, [s - t0 for s in starts], end - t0, wav)
     out.mkdir(parents=True, exist_ok=True)
     mp4 = out / f"{name}.mp4"
     run = lambda *a: subprocess.run([FFMPEG, "-y", "-loglevel", "error", *a], check=True)
-    run("-f", "concat", "-safe", "0", "-i", str(shots / "list.txt"), *wavs, "-filter_complex", ";".join(graph) + ";[0:v]fps=15,scale=576:1024:flags=lanczos,format=yuv420p[v]",
-        "-map", "[v]", "-map", "[a]", "-t", f"{end - t0:.2f}", "-c:v", "libx264", "-preset", "veryslow", "-crf", "29", "-g", "150", "-c:a", "aac", "-ac", "1", "-b:a", "40k", "-movflags", "+faststart", str(mp4))
+    run("-f", "concat", "-safe", "0", "-i", str(shots / "list.txt"), "-i", str(wav), "-map", "0:v", "-map", "1:a", "-af", sound.LOUDNESS,
+        "-vf", "fps=15,scale=576:1024:flags=lanczos,format=yuv420p", "-t", f"{end - t0:.2f}", "-c:v", "libx264", "-preset", "veryslow", "-crf", "29", "-g", "150", "-c:a", "aac", "-ac", "1", "-b:a", "40k", "-movflags", "+faststart", str(mp4))
+    sound.samples(mp4)  # raises if the sound track is broken
     run("-i", str(frames[0][1]), "-vf", "scale=432:-2", "-frames:v", "1", "-q:v", "6", str(out / f"{name}.jpg"))
     return f"{name}: {end - t0:.0f}s, {mp4.stat().st_size / 1e6:.2f} MB, {len(frames)} frames"
 

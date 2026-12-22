@@ -26,7 +26,9 @@ jest.mock('./Components/auth/Settings', () => stub('settings'));
 jest.mock('./Components/tutorial/TutorialGate', () => ({ view, replay, userId }) => <div>{`guide:${view}:${userId}:${replay}`}</div>);
 jest.mock('./Components/landing/HomePage', () => stub('home'));
 jest.mock('./Components/auth/Login', () => stub('login'));
-jest.mock('./Components/auth/Registration', () => stub('register'));
+jest.mock('./Components/auth/Registration', () => ({ onRegister }) => (
+  <button type="button" onClick={() => onRegister({ email: 'a@b.in', password: 'pw' })}>screen:register</button>
+));
 
 let sessionListener;
 jest.mock('./Components/services/api', () => ({
@@ -45,9 +47,46 @@ function start(path, user) {
 
 beforeEach(() => { jest.clearAllMocks(); window.localStorage.clear(); window.localStorage.setItem('ak-lang', 'en'); });
 
-it('sends signed-out visitors to the login page', async () => {
+it('sends signed-out visitors to the login page for personal pages', async () => {
   start('/app/profile', null);
   expect(await screen.findByText('screen:login')).toBeInTheDocument();
+});
+
+it('guests can open the free screens without an account', async () => {
+  start('/app', null);
+  fireEvent.click(await screen.findByText('screen:today'));
+  expect(await screen.findByText('screen:weather')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
+});
+
+it.each(['crops', 'inventory', 'assistant', 'issues', 'forum'])('guests are asked for an account on %s', async (view) => {
+  start(`/app/${view}`, null);
+  expect(await screen.findByText('Create a free account to use this')).toBeInTheDocument();
+  expect(screen.queryByText(new RegExp(`screen:${view}`))).toBeNull();
+});
+
+it('guests cannot open the admin screen', async () => {
+  start('/app/admin', null);
+  expect(await screen.findByText('screen:today')).toBeInTheDocument();
+});
+
+it('signing up logs in and returns to the screen the guest wanted', async () => {
+  authApi.register.mockResolvedValue({});
+  authApi.login.mockImplementation(async () => sessionListener(USER));
+  start('/app/forum', null);
+  fireEvent.click(await screen.findByRole('button', { name: 'Create free account' }));
+  fireEvent.click(await screen.findByText('screen:register'));
+  expect(await screen.findByText('screen:forum')).toBeInTheDocument();
+  expect(authApi.login).toHaveBeenCalledWith('a@b.in', 'pw');
+});
+
+it('falls back to the login page if the automatic log-in fails', async () => {
+  authApi.register.mockResolvedValue({});
+  authApi.login.mockRejectedValue(new Error('offline'));
+  start('/register', null);
+  fireEvent.click(await screen.findByText('screen:register'));
+  expect(await screen.findByText('Account created. Please log in.')).toBeInTheDocument();
+  expect(screen.getByText('screen:login')).toBeInTheDocument();
 });
 
 it('opens the Today screen by default after sign-in', async () => {
