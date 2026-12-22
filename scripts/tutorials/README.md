@@ -2,7 +2,7 @@
 
 Every farmer screen has a short narrated video in Hindi and English:
 `public/videos/tutorials/<screen>-<hi|en>.mp4` plus a `.jpg` poster. The app plays it on the first
-visit to that screen (`src/Components/tutorial/`) and again from the video button in the top bar.
+visit to that screen, where it can be skipped (`src/Components/tutorial/`), and again from the video button in the top bar.
 
 They are recorded from the real app, so **re-make a screen's video when that screen changes**.
 

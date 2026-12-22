@@ -26,6 +26,11 @@ services:
         sync: false
       - key: CORS_ORIGINS
         value: https://ameer-kisaan.onrender.com
+      # Continue with Google (free; see DEPLOY.md). Leave empty to hide the button.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       # Client IP for rate limits/audit. Verified on Render: Cloudflare sets CF-Connecting-IP and
       # rejects requests that try to set it; X-Forwarded-For is appended to, so it is spoofable.
       - key: CLIENT_IP_HEADER

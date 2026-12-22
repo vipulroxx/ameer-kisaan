@@ -39,8 +39,8 @@ stay on Wikipedia only, and set `AI_WEB_TOOLS=false` to switch every web tool of
 
 Bandwidth is the limit to watch: Render's free 5 GB covers a few thousand visits. The heaviest
 downloads are the videos. The landing-page demo (~1.1 MB) loads only when someone presses play. The page video
-guides (`public/videos/tutorials/`, ~1 MB each) play once per person, so a new farmer who opens all 12 screens uses
-about 11 MB: 5 GB covers roughly 450 such farmers a month. Keep each guide under ~1.5 MB.
+guides (`public/videos/tutorials/`, ~1 MB each) open once per person and can be skipped, so a new farmer who opens all
+12 screens uses up to 11 MB: 5 GB covers roughly 450 such farmers a month. Keep each guide under ~1.5 MB.
 
 ## How it fits together
 
@@ -74,6 +74,21 @@ The AWS stack in `infra/terraform` is kept for reference only. It is paid (about
    and PAN are no longer collected; any stored by older versions are erased at startup.)
 3. Create the private bucket `ameer-kisaan-uploads` in Supabase Storage.
 4. Every push to `main` redeploys automatically.
+
+## Continue with Google (optional, free)
+
+The button appears once both keys are set. It needs no billing account and no payment card.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/auth/overview), create a project and fill in the consent
+   screen: External, app name, your email. Add only the `openid`, `email` and `profile` scopes, then publish the app.
+2. Create an OAuth client of type **Web application** with this authorised redirect URI:
+   `https://ameer-kisaan.onrender.com/api/v1/auth/google/callback`
+3. In Render → Environment, set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+`CORS_ORIGINS` must start with the site's own address, because Google sends people back there. When someone uses
+Google with an email that already has a password account, that password stops working and other devices are signed
+out: sign-up does not verify emails, so this keeps the account with the email's real owner. It also rescues people
+who forgot their password.
 
 ## Client IP behind Render
 
