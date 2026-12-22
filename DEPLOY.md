@@ -29,7 +29,8 @@ free limit runs out the affected part **pauses until it resets**; it never charg
 
 The application enforces the AI limits itself: `AI_DAILY_CHAT_REQUESTS` (900), `AI_DAILY_CHAT_TOKENS`
 (180,000) and `AI_DAILY_EMBED_REQUESTS` (900) cap calls to Groq and Gemini per UTC day, below their free
-quotas. Past a cap, Kisaan AI tells farmers it is back tomorrow after 5:30 AM India time, and no request is
+quotas. `AI_DAILY_TRANSLATE_REQUESTS` (200) is a smaller cap inside the chat one for translating saved chats, so that
+new questions always have room; each message is translated once and kept. Past a cap, Kisaan AI tells farmers it is back tomorrow after 5:30 AM India time, and no request is
 sent. So even a card added by mistake could not raise AI usage beyond the free allowance.
 
 Kisaan AI's web tools are free and need no key: Wikipedia search and the Open-Meteo district forecast. A
