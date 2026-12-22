@@ -15,6 +15,7 @@ const problems = [];
 
 function add(en, hi, where) {
   if (typeof en === 'string' && typeof hi === 'string') {
+    if (en === hi) return; // a key, file name or number, not words
     const id = pairId(en, hi);
     if (!pairs.has(id)) pairs.set(id, { id, en, hi, where: [] });
     pairs.get(id).where.push(where);
@@ -42,6 +43,14 @@ function value(node) {
   return null;
 }
 
+const HINDI = /[\u0900-\u097f]/;
+function pairOf(nodes, at, file) {
+  if (nodes.length !== 2) return;
+  const [en, hi] = nodes.map(value);
+  const text = (x) => (Array.isArray(x) ? x.join('') : typeof x === 'string' ? x : '');
+  if (HINDI.test(text(hi)) && text(en) && !HINDI.test(text(en))) add(en, hi, `${path.relative(ROOT, file)}:${at.loc.start.line}`);
+}
+
 function walk(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => {
     const p = path.join(dir, f.name);
@@ -57,8 +66,11 @@ function walk(dir) {
       const get = (k) => p.node.properties.find((x) => x.type === 'ObjectProperty' && !x.computed && (x.key.name ?? x.key.value) === k);
       const en = get('en');
       const hi = get('hi');
-      if (en && hi) { add(value(en.value), value(hi.value), `${path.relative(ROOT, file)}:${en.loc.start.line}`); p.skip(); }
+      if (en && hi) { add(value(en.value), value(hi.value), `${path.relative(ROOT, file)}:${en.loc.start.line}`); }
     },
+    // Also pairs written as S('English', 'हिंदी') or ['English', 'हिंदी'].
+    CallExpression(p) { if (p.node.callee.type === 'Identifier') pairOf(p.node.arguments, p.node, file); },
+    ArrayExpression(p) { pairOf(p.node.elements, p.node, file); },
   });
 });
 

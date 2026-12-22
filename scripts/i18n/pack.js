@@ -73,6 +73,10 @@ if (require.main === module) {
       console.error(`\n${errors.length} of ${pairs.length} lines are not ready. Nothing was built.`); process.exit(1);
     }
     fs.writeFileSync(path.join(root, 'public/lang', `${code}.json`), `${JSON.stringify({ language: code, strings })}\n`);
+    // The API's own texts, for Kisaan AI: { English: translation }.
+    const api = Object.fromEntries(pairs.filter((p) => p.where.some((w) => w.startsWith('src/Backend/'))).map((p) => [p.en, strings[p.id]]));
+    fs.mkdirSync(path.join(root, 'src/Backend/app/lang'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'src/Backend/app/lang', `${code}.json`), `${JSON.stringify(api, null, 1)}\n`);
     console.log(`public/lang/${code}.json: ${pairs.length} lines. Set live: true for ${code} in src/Components/i18n/languages.js.`);
   }
 }
