@@ -46,7 +46,8 @@ function build(pairs, rows) {
     const wrong = check(p.en, text);
     // Hindi may write "1st" as a word; a translation may follow either source.
     if (wrong.length && check(p.hi, text).length) { errors.push(`${wrong.join('; ')}: ${p.en}`); return; }
-    strings[p.id] = text;
+    // Pieces like " and " are joined to other words, so they keep the spaces around them.
+    strings[p.id] = p.en.match(/^\s*/)[0] + text + p.en.match(/\s*$/)[0];
   });
   return { strings, errors };
 }
