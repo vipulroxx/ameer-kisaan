@@ -1,0 +1,22 @@
+# Page video guides
+
+Every farmer screen has a short narrated video in Hindi and English:
+`public/videos/tutorials/<screen>-<hi|en>.mp4` plus a `.jpg` poster. The app plays it on the first
+visit to that screen (`src/Components/tutorial/`) and again from the video button in the top bar.
+
+They are recorded from the real app, so **re-make a screen's video when that screen changes**.
+
+1. Edit what is said and pressed in `pages.py`.
+2. Start the web app with `.claude/skills/run-ameer-kisaan/start.sh` (that venv also needs `pip install imageio-ffmpeg`),
+   then `scripts/tutorials/backend.sh <work>`: a separate empty backend and database for recording.
+3. `python scripts/tutorials/voice.py <work> <model folder> [screen ...]`, in a venv with
+   `kokoro-onnx soundfile`. The model folder holds `kokoro-v1.0.onnx` and `voices-v1.0.bin` from the
+   kokoro-onnx GitHub releases. It runs offline and is free (Kokoro-82M, Apache 2.0).
+4. `.claude/skills/run-ameer-kisaan/.venv/bin/python scripts/tutorials/record.py <work> public/videos/tutorials [crops-hi ...]`.
+   Add `--dry` to only check that every step still works. Do not edit `src/` while it records.
+
+What is not live in the videos: the farmer is made up, the weather is one saved forecast, and Kisaan
+AI's two replies are written in `record.py` from the crop calendar, because the local app has no AI key.
+
+Photos: `young-wheat.jpg` ("Willshire Ohio City Road young wheat field") and `leaf-rust.jpg` ("Wheat leaf
+rust on wheat"), both public domain, from Wikimedia Commons.

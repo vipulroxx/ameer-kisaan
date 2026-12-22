@@ -35,3 +35,6 @@ src/Backend/models/*.tflite
 # Firebase CLI
 firebase-debug.log
 .firebase/
+
+# Python bytecode from scripts/
+__pycache__/

@@ -23,6 +23,7 @@ jest.mock('./Components/ecommerce/Forum', () => stub('forum'));
 jest.mock('./Components/admin/AdminPanel', () => stub('admin'));
 jest.mock('./Components/auth/Profile', () => stub('profile'));
 jest.mock('./Components/auth/Settings', () => stub('settings'));
+jest.mock('./Components/tutorial/TutorialGate', () => ({ view, replay, userId }) => <div>{`guide:${view}:${userId}:${replay}`}</div>);
 jest.mock('./Components/landing/HomePage', () => stub('home'));
 jest.mock('./Components/auth/Login', () => stub('login'));
 jest.mock('./Components/auth/Registration', () => stub('register'));
@@ -33,7 +34,7 @@ jest.mock('./Components/services/api', () => ({
   onSessionChange: jest.fn(),
 }));
 
-const USER = { username: 'Ram', email: 'ram@example.com', role: 'user', userType: 'Farmer' };
+const USER = { id: 'u1', username: 'Ram', email: 'ram@example.com', role: 'user', userType: 'Farmer' };
 
 function start(path, user) {
   onSessionChange.mockImplementation((fn) => { sessionListener = fn; return () => {}; });
@@ -134,4 +135,22 @@ it('"Ask Kisaan AI" on the Issues screen opens the assistant with the question',
   start('/app/issues', USER);
   fireEvent.click(await screen.findByText('screen:issues'));
   expect(await screen.findByText('screen:assistant What to do about locusts?')).toBeInTheDocument();
+});
+
+it('every farmer screen has its video guide, and the top bar replays it', async () => {
+  start('/app/weather', USER);
+  expect(await screen.findByText('guide:weather:u1:false')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Watch the video guide for this page' }));
+  expect(screen.getByText('guide:weather:u1:true')).toBeInTheDocument();
+});
+
+it('the admin and login screens have no video guide', async () => {
+  const { unmount } = start('/app/admin', { ...USER, role: 'admin' });
+  await screen.findByText('screen:admin');
+  expect(screen.queryByText(/^guide:/)).toBeNull();
+  expect(screen.queryByRole('button', { name: /video guide/ })).toBeNull();
+  unmount();
+  start('/login', null);
+  await screen.findByText('screen:login');
+  expect(screen.queryByText(/^guide:/)).toBeNull();
 });

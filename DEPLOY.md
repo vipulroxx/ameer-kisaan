@@ -37,8 +37,10 @@ broader web search through Tavily is optional. To turn it on, set `WEB_SEARCH_AP
 (1,000 searches a month, no card). `AI_DAILY_WEB_REQUESTS` (30) keeps usage below that. Leave the key unset to
 stay on Wikipedia only, and set `AI_WEB_TOOLS=false` to switch every web tool off.
 
-Bandwidth is the limit to watch: Render's free 5 GB covers a few thousand visits. The two landing-page
-videos (~12 MB each) are the heaviest download. Moving them to YouTube would remove most of that load.
+Bandwidth is the limit to watch: Render's free 5 GB covers a few thousand visits. The heaviest
+downloads are the videos. The landing-page demo (~1.1 MB) loads only when someone presses play. The page video
+guides (`public/videos/tutorials/`, ~1 MB each) play once per person, so a new farmer who opens all 12 screens uses
+about 11 MB: 5 GB covers roughly 450 such farmers a month. Keep each guide under ~1.5 MB.
 
 ## How it fits together
 
