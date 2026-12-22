@@ -70,8 +70,8 @@ jobs:
       - name: Build
         # CI=false: the existing components still have lint warnings; tighten to CI=true once they are fixed.
         run: CI=false INLINE_RUNTIME_CHUNK=false GENERATE_SOURCEMAP=false npm run build
-      - name: Dependency audit (report only)
-        run: npm audit --omit=dev --audit-level=critical || true
+      - name: Known-vulnerability scan of npm dependencies (incl. build tools)
+        run: npm audit --audit-level=moderate
 
   terraform:
     # Zero cost: public repos get free Actions minutes; private ones are metered, so skip.
