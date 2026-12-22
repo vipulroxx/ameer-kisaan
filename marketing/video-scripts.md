@@ -38,9 +38,12 @@ with their permission.
 
 ---
 
-## Landing page uses poster images, not videos (important for ₹0)
+## Landing page demo video (important for ₹0)
 
-The two ~12 MB videos were removed from `public/videos/` (they are still in git history) and replaced with
-two poster images in `public/posters/` (~170 KB together). Render's free plan allows **5 GB of bandwidth a
-month**, and video plays could use that up and pause the site. To show the videos again, upload them to
-YouTube (free) and embed them; the security policy already allows `frame-src https://www.youtube.com`.
+The landing page has a silent tour of the app of under a minute in Hindi and English (`public/videos/demo-hi.mp4`,
+`demo-en.mp4`, about 1.1 MB each). It downloads only when someone presses play. Render's free plan allows
+**5 GB of bandwidth a month**, so keep each file under ~2 MB. The two older ~12 MB videos were removed for
+this reason (they are still in git history). For anything longer, upload it to YouTube (free) and embed it;
+the security policy already allows `frame-src https://www.youtube.com`.
+
+The demo is 9:16, so it can also be posted as a WhatsApp Status, Reel or Short.

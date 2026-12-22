@@ -48,7 +48,9 @@ jobs:
           TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/ak
         run: pytest
       - name: Known-vulnerability scan of Python dependencies
-        run: pip-audit -r requirements.txt
+        # CVE-2026-137940 (Pillow ImageMath crash): no fixed release yet, and the app never uses ImageMath.
+        # Remove this ignore once Pillow ships a fix.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   frontend:
     # Zero cost: public repos get free Actions minutes; private ones are metered, so skip.
