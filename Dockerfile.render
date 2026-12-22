@@ -8,7 +8,7 @@
 FROM node:22-alpine AS web
 WORKDIR /web
 COPY package.json package-lock.json ./
-# --legacy-peer-deps: existing peer conflict (react-swipeable-views declares React <= 17)
+# --legacy-peer-deps: react-scripts 5 declares older peers than the patched versions in "overrides"
 RUN npm ci --no-audit --no-fund --legacy-peer-deps
 COPY public ./public
 COPY src ./src

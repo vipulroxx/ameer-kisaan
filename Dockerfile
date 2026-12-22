@@ -4,7 +4,7 @@
 FROM node:22-alpine AS build
 WORKDIR /web
 COPY package.json package-lock.json ./
-# --legacy-peer-deps: existing peer conflict from the unused @tensorflow/tfjs-react-native
+# --legacy-peer-deps: react-scripts 5 declares older peers than the patched versions in "overrides"
 RUN npm ci --no-audit --no-fund --legacy-peer-deps
 COPY public ./public
 COPY src ./src

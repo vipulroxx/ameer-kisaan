@@ -19,3 +19,7 @@ if (!window.matchMedia) {
 }
 
 if (!window.HTMLElement.prototype.scrollIntoView) window.HTMLElement.prototype.scrollIntoView = () => {};
+
+// react-router 7 needs these; the browser has them, Jest's simulated one does not.
+import { TextDecoder, TextEncoder } from 'util';
+Object.assign(global, { TextDecoder, TextEncoder });
