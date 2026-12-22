@@ -22,6 +22,8 @@ import IssuesScreen from './Components/risk_management/IssuesScreen';
 import KisaanAssistant from './Components/collaboration/KisaanAssistant';
 import HomePage from './Components/landing/HomePage';
 import AdminPanel from './Components/admin/AdminPanel';
+import TutorialGate from './Components/tutorial/TutorialGate';
+import { hasTutorial } from './Components/tutorial/tutorials';
 import { authApi, onSessionChange } from './Components/services/api';
 import { getPreferences } from './Components/services/preferences';
 import { LanguageProvider, useCopy } from './Components/i18n';
@@ -85,8 +87,12 @@ function useSignOut() {
 }
 
 // Navigation bar + footer around the login, registration and dashboard pages.
+// Inside the app, each screen's video guide opens by itself on the first visit.
 function Shell({ user, children, appNav = false }) {
   const navigate = useNavigate();
+  const { view } = useParams();
+  const [replay, setReplay] = useState(false);
+  const guided = appNav && !!user && hasTutorial(view);
   const signOut = useSignOut();
   // Menu keys: Profile, Settings, Logout, or any tab key (e.g. 'assistant').
   const handleMenuSelect = (menu) => {
@@ -101,6 +107,7 @@ function Shell({ user, children, appNav = false }) {
         appName="Ameer Kisaan"
         onMenuSelect={handleMenuSelect}
         onHomeClick={() => navigate('/')}
+        onGuide={guided ? () => setReplay(true) : undefined}
         isAuthenticated={!!user}
         user={user}
       />
@@ -108,6 +115,7 @@ function Shell({ user, children, appNav = false }) {
         sx={{ pb: appNav ? { xs: `${BOTTOM_BAR_HEIGHT + 24}px`, md: 4 } : { xs: 2.5, sm: 4 } }}>
         <Box position="relative" className="content-box">{children}</Box>
       </Container>
+      {guided && <TutorialGate key={`${user.id}-${view}`} view={view} userId={user.id} replay={replay} onReplayEnd={() => setReplay(false)} />}
       {/* On phones the bottom bar replaces the footer; Today shows the helpline instead. */}
       <Box sx={appNav ? { display: { xs: 'none', md: 'block' } } : undefined}><Footer /></Box>
     </Box>

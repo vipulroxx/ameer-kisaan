@@ -47,3 +47,8 @@ this reason (they are still in git history). For anything longer, upload it to Y
 the security policy already allows `frame-src https://www.youtube.com`.
 
 The demo is 9:16, so it can also be posted as a WhatsApp Status, Reel or Short.
+
+## Page video guides
+
+The app also has a narrated guide for every screen in Hindi and English (`public/videos/tutorials/`), made
+with `scripts/tutorials` (see its README). They are 9:16 too, so they can be shared on WhatsApp.
