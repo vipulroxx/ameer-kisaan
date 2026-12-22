@@ -14,6 +14,9 @@ They are recorded from the real app, so **re-make a screen's video when that scr
    kokoro-onnx GitHub releases. It runs offline and is free (Kokoro-82M, Apache 2.0).
 4. `.claude/skills/run-ameer-kisaan/.venv/bin/python scripts/tutorials/record.py <work> public/videos/tutorials [crops-hi ...]`.
    Add `--dry` to only check that every step still works. Do not edit `src/` while it records.
+5. `python scripts/tutorials/timings.py <work> public/videos/tutorials src/Components/tutorial/timings.json` (same venv)
+   finds when each sentence starts, so switching language carries on from the same sentence. It needs the voice files of
+   all the screens in `<work>`, and stops if a video's sound is broken or a sentence is missing.
 
 What is not live in the videos: the farmer is made up, the weather is one saved forecast, and Kisaan
 AI's two replies are written in `record.py` from the crop calendar, because the local app has no AI key.

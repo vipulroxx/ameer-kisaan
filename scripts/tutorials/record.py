@@ -22,6 +22,7 @@ from pathlib import Path
 import imageio_ffmpeg
 from playwright.sync_api import sync_playwright
 
+import sound
 from pages import PAGES, SEEN, SOWN, TITLES
 
 HERE = Path(__file__).parent
@@ -281,16 +282,14 @@ def record(job):
         nxt = frames[i + 1][0] if i + 1 < len(frames) else end
         lines += [f"file '{f}'", f"duration {max(nxt - t, 0.001):.4f}"]
     (shots / "list.txt").write_text("\n".join(lines + [f"file '{frames[-1][1]}'"]))
-    wavs, graph = [], []
-    for n, s in enumerate(starts):
-        wavs += ["-i", str(work / "voice" / name / f"{n}.wav")]
-        graph.append(f"[{n + 1}:a]adelay={int(max(s - t0, 0) * 1000)}:all=1[a{n}]")
-    graph.append("".join(f"[a{n}]" for n in range(len(starts))) + f"amix=inputs={len(starts)}:normalize=0,loudnorm=I=-16:TP=-1.5,aresample=24000[a]")
+    wav = work / f"{name}.sound.wav"
+    sound.write(work / "voice" / name, [s - t0 for s in starts], end - t0, wav)
     out.mkdir(parents=True, exist_ok=True)
     mp4 = out / f"{name}.mp4"
     run = lambda *a: subprocess.run([FFMPEG, "-y", "-loglevel", "error", *a], check=True)
-    run("-f", "concat", "-safe", "0", "-i", str(shots / "list.txt"), *wavs, "-filter_complex", ";".join(graph) + ";[0:v]fps=15,scale=576:1024:flags=lanczos,format=yuv420p[v]",
-        "-map", "[v]", "-map", "[a]", "-t", f"{end - t0:.2f}", "-c:v", "libx264", "-preset", "veryslow", "-crf", "29", "-g", "150", "-c:a", "aac", "-ac", "1", "-b:a", "40k", "-movflags", "+faststart", str(mp4))
+    run("-f", "concat", "-safe", "0", "-i", str(shots / "list.txt"), "-i", str(wav), "-map", "0:v", "-map", "1:a", "-af", sound.LOUDNESS,
+        "-vf", "fps=15,scale=576:1024:flags=lanczos,format=yuv420p", "-t", f"{end - t0:.2f}", "-c:v", "libx264", "-preset", "veryslow", "-crf", "29", "-g", "150", "-c:a", "aac", "-ac", "1", "-b:a", "40k", "-movflags", "+faststart", str(mp4))
+    sound.samples(mp4)  # raises if the sound track is broken
     run("-i", str(frames[0][1]), "-vf", "scale=432:-2", "-frames:v", "1", "-q:v", "6", str(out / f"{name}.jpg"))
     return f"{name}: {end - t0:.0f}s, {mp4.stat().st_size / 1e6:.2f} MB, {len(frames)} frames"
 
